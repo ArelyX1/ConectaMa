@@ -8,7 +8,6 @@ import {
   Modal,
 } from "react-native";
 import AntDesign from "@expo/vector-icons/AntDesign";
-import DateTimePickerModal from "react-native-modal-datetime-picker";
 import { createEncargo } from "../services/EncargoService"; // Ensure this path is correct
 import { useUser } from "../context/UserContext"; // Ensure this path is correct
 import { makeContraoferta } from "../services/EncargoService";

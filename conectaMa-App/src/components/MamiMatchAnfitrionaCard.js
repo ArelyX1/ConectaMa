@@ -3,11 +3,10 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import MamiMatchOfertaModal from './MamiMatchOfertaModal';
 import MamiMatchChatModal from './MamiMatchChatModal';
 import { getDatabase, ref, query, orderByChild, equalTo, get, remove } from 'firebase/database'; 
-import { getAuth } from 'firebase/auth';
 import { Alert } from 'react-native';
+import { auth } from '../../firebaseConfig';
 
 
-const auth = getAuth();
 const uidUsuario = auth.currentUser?.uid;
 
 const MamiMatchAnfitrionaCard = ({ mamiMatch, onViewOffers }) => {
@@ -72,7 +71,6 @@ const MamiMatchAnfitrionaCard = ({ mamiMatch, onViewOffers }) => {
         try {
             const db = getDatabase();
             
-            const auth = getAuth();
             const uidUsuario = auth.currentUser?.uid;
     
             if (!uidUsuario) {

@@ -8,9 +8,10 @@ import {
   Modal,
   Keyboard,
   TouchableWithoutFeedback,
+  Alert,
 } from "react-native";
 import AntDesign from "@expo/vector-icons/AntDesign";
-import DateTimePickerModal from "react-native-modal-datetime-picker";
+import DateTimePickerModal from "../utilities/DateTimePickerModal";
 import { createEncargo } from "../services/EncargoService"; // Asegúrate de que esta ruta sea correcta
 import { useUser } from "../context/UserContext"; // Asegúrate de que esta ruta sea correcta
 import * as Location from 'expo-location'; 

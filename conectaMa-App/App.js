@@ -11,13 +11,15 @@ import { NavigationContainer } from "@react-navigation/native";
 
 export default function App() {
   useEffect(() => {
-    Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldShowAlert: true,
-        shouldPlaySound: true,
-        shouldSetBadge: false,
-      }),
-    });
+    if (Platform.OS !== 'web') {
+      Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowAlert: true,
+          shouldPlaySound: true,
+          shouldSetBadge: false,
+        }),
+      });
+    }
 
     // Otro código de inicialización puede ir aquí
   }, []);

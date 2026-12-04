@@ -7,6 +7,7 @@ import {
 import { getFirestore } from "firebase/firestore";
 import { getDatabase } from "firebase/database";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
 
 // Tu configuración de Firebase
 const firebaseConfig = {
@@ -25,14 +26,19 @@ const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 // Inicializar Auth con persistencia para React Native
 let auth;
-try {
-  // Primero intentar con initializeAuth para React Native
-  auth = initializeAuth(app, {
-    persistence: getReactNativePersistence(AsyncStorage)
-  });
-} catch (error) {
-  // Si falla, usar getAuth (útil para web)
+if (Platform.OS === "web") {
+  // En web usamos la persistencia por defecto del navegador
   auth = getAuth(app);
+} else {
+  try {
+    // Primero intentar con initializeAuth para React Native
+    auth = initializeAuth(app, {
+      persistence: getReactNativePersistence(AsyncStorage)
+    });
+  } catch (error) {
+    // Si falla, usar getAuth (útil para web)
+    auth = getAuth(app);
+  }
 }
 
 const db = getFirestore(app);

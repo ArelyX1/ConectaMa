@@ -1,10 +1,5 @@
-import { getDatabase, ref, set, push, update, get, child, remove } from 'firebase/database';
-import { getAuth } from 'firebase/auth';
-
-
-// Inicializa la referencia a la base de datos
-const db = getDatabase();
-const auth = getAuth();
+import { ref, set, push, update, get, child, remove } from 'firebase/database';
+import { auth, realtimeDb as db } from '../../firebaseConfig';
 
 // Función para crear un nuevo chat
 export const createChat = async (encargoId, contraofertaId) => {

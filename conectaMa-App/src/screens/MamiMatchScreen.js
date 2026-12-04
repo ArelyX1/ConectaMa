@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Button } from 'react-native';
 import { Card } from 'react-native-paper';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import Icon from '@expo/vector-icons/MaterialCommunityIcons';
 import { getAllEncargos, getEncargosByUser, getContraofertasByUser, terminarEncargoAnfitrion, endEncargoColaborador } from '../services/EncargoService';
 import { useUser } from '../context/UserContext';
 import CreateEncargoModal from '../components/modals/CreateEncargoModal';

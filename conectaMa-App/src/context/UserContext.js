@@ -176,8 +176,8 @@ async function registerForPushNotificationsAsync() {
   let token;
   console.log('Device.isDevice:', Device.isDevice);
 
-  if (!Device.isDevice) {
-    console.warn('Must use physical device for Push Notifications');
+  if (Platform.OS === 'web' || !Device.isDevice) {
+    console.warn('Push notifications no disponibles en este dispositivo');
     return null;
   }
 

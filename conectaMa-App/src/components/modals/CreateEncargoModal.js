@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, Button, StyleSheet } from 'react-native';
 import Modal from 'react-native-modal';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker from '../../utilities/DateTimePicker';
 import { createEncargo } from '../../services/EncargoService'; // Asegúrate de que la ruta es correcta
 import { useUser } from '../../context/UserContext';
 
