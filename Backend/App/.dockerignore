@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+rust_services/target/
+rust_services/*.so
+*.egg-info/
+dist/
+build/
+.git/
+k8s/
