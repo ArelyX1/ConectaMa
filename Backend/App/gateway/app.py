@@ -42,12 +42,45 @@ from shared.security.valkey import valkey
 logger = logging.getLogger(__name__)
 
 
+def _validate_runtime_security() -> None:
+    """Evita arrancar produccion con credenciales por defecto."""
+    if not settings.is_production:
+        return
+    if settings.auth_provider.strip().lower() == "local":
+        if settings.jwt_secret_key == "cambia-esta-clave-en-produccion":
+            raise RuntimeError(
+                "JWT_SECRET_KEY no configurado: en produccion no se permite el "
+                "secreto por defecto"
+            )
+        logger.warning(
+            "AUTH_PROVIDER=local en produccion: no hay proveedor externo de "
+            "sesiones ni recuperacion de contrasena"
+        )
+    else:
+        if not settings.supabase_base_url:
+            raise RuntimeError("SUPABASE_URL es obligatorio con AUTH_PROVIDER=supabase")
+        service_key = (settings.supabase_service_role_key or "").strip()
+        admin_ready = bool(
+            (settings.supabase_admin_token or "").strip()
+            or (service_key and supabase_auth._looks_like_jwt(service_key))
+            or (settings.supabase_jwt_secret or "").strip()
+        )
+        if not admin_ready:
+            raise RuntimeError(
+                "GoTrue requiere SUPABASE_ADMIN_TOKEN, SUPABASE_SERVICE_ROLE_KEY "
+                "o SUPABASE_JWT_SECRET para crear/administrar usuarios"
+            )
+    if settings.cors_origin_list == ["*"]:
+        logger.warning("CORS_ORIGINS=* en produccion: restringe los origenes permitidos")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logging.basicConfig(
         level=getattr(logging, settings.log_level.upper(), logging.INFO),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    _validate_runtime_security()
     logger.info("Iniciando %s (%s)", settings.app_name, settings.app_env)
     await valkey.connect()
     if settings.supabase_enabled:

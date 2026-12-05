@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared-mail
+  namespace: "nervyai"
+  labels:
+    app: cloudflare-mail-tunnel
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cloudflare-mail-tunnel
+  template:
+    metadata:
+      labels:
+        app: cloudflare-mail-tunnel
+    spec:
+      hostNetwork: true
+      dnsPolicy: Default
+      containers:
+      - name: cloudflared-mail
+        image: cloudflare/cloudflared:latest
+        imagePullPolicy: Always
+        args:
+        - --config
+        - /etc/cloudflared/config.yml
+        - tunnel
+        - --no-autoupdate
+        - run
+        - --token
+        - eyJhIjoiYjk2ZjE2YTY0ZDc5OTJhN2E2OGJjMmRlYjIxNzc1MTUiLCJ0IjoiOGIzNDVjMjgtY2I3OS00ZWE4LTg0ZTMtZGY0OTlmZDJmYjdiIiwicyI6Ik5XTTJNbVk1WXpVdFkyUmlNaTAwTURWaUxUazBNRGN0WW1Sa05qaGxOak5pTjJVMSJ9
+        resources:
+          requests:
+            cpu: 100m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 128Mi
+        volumeMounts:
+        - mountPath: /etc/cloudflared/config.yml
+          name: tunnel-config
+          subPath: config.yml
+      volumes:
+      - name: tunnel-config
+        configMap:
+          name: cloudflare-tunnel-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloudflare-mail.tunnel-config
+  namespace: "nervyai"
+data:
+  config.yml: |
+    ingress:
+      - hostname: mail.nervyai.xyz
+        service: http://10.0.0.147:32001
+      - service: http_status:404

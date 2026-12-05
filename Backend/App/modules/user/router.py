@@ -8,12 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from modules.user.schemas import UserCreateRequest
 from shared.casbin.engine import casbin_engine
+from shared.config import settings
 from shared.crud.router import build_crud_router
 from shared.crud.specs import USER
 from shared.database import get_db
 from shared.deps import require_any_permission
 from shared.errors import BadRequestError, ConflictError, NotFoundError
 from shared.security import rust_crypto
+from shared.security.supabase import supabase_auth
 
 router: APIRouter = build_crud_router(
     USER,
@@ -48,14 +50,44 @@ async def create_user(
 
     existing = (
         await session.execute(
-            text('SELECT 1 FROM "S02USER" WHERE "uiduser" = CAST(:uid AS uuid) OR lower("cemail") = lower(:email)'),
-            {"uid": payload.uiduser, "email": str(payload.cemail)},
+            text(
+                'SELECT 1 FROM "S02USER" '
+                'WHERE "uiduser" = CAST(:uid AS uuid) '
+                '   OR lower("cemail") = lower(:email) '
+                '   OR lower("cusername") = lower(:username)'
+            ),
+            {
+                "uid": payload.uiduser,
+                "email": str(payload.cemail),
+                "username": payload.cusername,
+            },
         )
     ).first()
     if existing:
-        raise ConflictError("Ya existe una cuenta con ese UUID o correo electronico")
+        raise ConflictError(
+            "Ya existe una cuenta con ese UUID, correo electronico o nombre de usuario"
+        )
 
     hashed, salt = rust_crypto.hash_password(payload.password)
+    email = str(payload.cemail).strip().lower()
+
+    # En modo GoTrue la cuenta tambien debe existir en el proveedor; si solo se
+    # insertara en S02USER el usuario no podria iniciar sesion.
+    created_in_gotrue = False
+    if settings.supabase_enabled:
+        try:
+            await supabase_auth.admin_create_user(
+                email=email,
+                password=payload.password,
+                metadata={"cusername": payload.cusername},
+                email_confirm=payload.bemailverified,
+                user_id=str(payload.uiduser),
+            )
+            created_in_gotrue = True
+        except ConflictError as exc:
+            raise ConflictError(
+                "Ese correo ya existe en el proveedor de autenticacion"
+            ) from exc
 
     try:
         row = (
@@ -65,12 +97,15 @@ async def create_user(
                     '("uiduser", "cusername", "cemail", "tcreatedat", "bisactive", '
                     ' "chashedpassword", "csalt", "nidaccountprovider", "bemailverified", "cphotourl") '
                     'VALUES (CAST(:uid AS uuid), :cusername, :cemail, now(), true, :password, :salt, '
-                    '        :provider, :verified, :photourl) RETURNING *'
+                    '        :provider, :verified, :photourl) '
+                    'RETURNING "uiduser", "cusername", "cemail", "tlatestaccess", '
+                    '          "tcreatedat", "bisactive", "nidaccountprovider", '
+                    '          "cproviderid", "bemailverified", "cphotourl"'
                 ),
                 {
                     "uid": payload.uiduser,
                     "cusername": payload.cusername,
-                    "cemail": str(payload.cemail),
+                    "cemail": email,
                     "password": hashed,
                     "salt": salt,
                     "provider": payload.nidaccountprovider,
@@ -79,6 +114,8 @@ async def create_user(
                 },
             )
         ).first()
+        if row is None:  # pragma: no cover - RETURNING siempre devuelve fila
+            raise BadRequestError("No se pudo crear la cuenta de usuario")
 
         for role_name in payload.role_names:
             role = (
@@ -102,13 +139,14 @@ async def create_user(
         await session.commit()
     except Exception:
         await session.rollback()
+        if created_in_gotrue:
+            # Compensar: no dejar una cuenta huerfana en GoTrue.
+            await supabase_auth.admin_delete_user(str(payload.uiduser))
         raise
 
     if payload.role_names:
-        await casbin_engine.reload(session)
+        await casbin_engine.refresh(session)
 
     data = dict(row._mapping)
-    data.pop("chashedpassword", None)
-    data.pop("csalt", None)
     data["uiduser"] = str(data["uiduser"])
     return data

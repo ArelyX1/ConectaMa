@@ -213,17 +213,27 @@ class SupabaseAuthClient:
         password: str,
         metadata: dict[str, Any] | None = None,
         email_confirm: bool = True,
+        user_id: str | None = None,
     ) -> dict[str, Any]:
-        """Crea el usuario en GoTrue con service role y correo ya confirmado."""
+        """Crea el usuario en GoTrue con service role.
+
+        GoTrue permite fijar el `id` (UUID v4) para que coincida con
+        `S02PERSON.uidperson` / `S02USER.uiduser`, que es la invariante de esta
+        aplicacion. Sin `id`, GoTrue genera otro UUID y el login falla porque
+        `_login_supabase` exige que ambos coincidan.
+        """
+        body: dict[str, Any] = {
+            "email": email,
+            "password": password,
+            "email_confirm": email_confirm,
+            "user_metadata": metadata or {},
+        }
+        if user_id:
+            body["id"] = user_id
         return await self._request(
             "POST",
             self._path("/admin/users"),
-            json={
-                "email": email,
-                "password": password,
-                "email_confirm": email_confirm,
-                "user_metadata": metadata or {},
-            },
+            json=body,
             service_role=True,
         )
 
@@ -327,16 +337,38 @@ class SupabaseAuthClient:
         except jwt.InvalidTokenError as exc:
             raise UnauthorizedError("Token invalido") from exc
 
+    _HMAC_ALGORITHMS = {"HS256", "HS384", "HS512"}
+    _ASYMMETRIC_ALGORITHMS = {
+        "RS256",
+        "RS384",
+        "RS512",
+        "ES256",
+        "ES384",
+        "ES512",
+        "PS256",
+        "PS384",
+        "PS512",
+        "EdDSA",
+    }
+
     async def verify_jwt(self, token: str) -> dict[str, Any]:
         """Valida un access token de Supabase (HS256 o JWKS asimetrico)."""
         try:
             header = jwt.get_unverified_header(token)
         except jwt.InvalidTokenError as exc:
             raise UnauthorizedError("Token invalido") from exc
-        algorithm = str(header.get("alg") or "HS256")
+        algorithm = str(header.get("alg") or "")
 
-        if algorithm.startswith("HS") and settings.supabase_jwt_secret:
+        # No se acepta cualquier algoritmo declarado por el token. Si hay
+        # secreto compartido solo se permiten HMAC; si no, solo asimetricos
+        # (evita confusion de algoritmos / alg=none).
+        if settings.supabase_jwt_secret:
+            if algorithm not in self._HMAC_ALGORITHMS:
+                raise UnauthorizedError("Algoritmo de token no permitido")
             return self._decode_with_key(token, settings.supabase_jwt_secret, algorithm)
+
+        if algorithm not in self._ASYMMETRIC_ALGORITHMS:
+            raise UnauthorizedError("Algoritmo de token no permitido")
 
         jwks = await self._fetch_jwks()
         kid = header.get("kid")

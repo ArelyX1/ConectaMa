@@ -150,6 +150,23 @@ class ValkeyClient:
             logger.warning("Valkey DEL fallo: %s", exc)
             await self._memory.delete(*keys)
 
+    async def delete_prefix(self, prefix: str) -> int:
+        """Borra todas las claves que empiezan con `prefix` (memoria y Valkey)."""
+        pattern = f"{prefix}*"
+        memory_keys = await self._memory.keys(pattern)
+        removed = 0
+        if memory_keys:
+            await self._memory.delete(*memory_keys)
+            removed += len(memory_keys)
+        if self._client is not None and not self._using_memory:
+            try:
+                keys = [key async for key in self._redis().scan_iter(match=pattern)]
+                if keys:
+                    removed += int(await self._redis().delete(*keys))
+            except Exception as exc:
+                logger.warning("Valkey SCAN/DEL por prefijo fallo: %s", exc)
+        return removed
+
     async def incr(self, key: str) -> int:
         if self._client is None or self._using_memory:
             return await self._memory.incr(key)

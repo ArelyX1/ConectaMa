@@ -30,8 +30,9 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
     status_code=status.HTTP_201_CREATED,
     summary="Registrar persona + usuario",
     description=(
-        "Crea primero S02PERSON y luego S02USER con el mismo UUID, asigna el rol "
-        "indicado (por defecto USER) y devuelve tokens de sesion."
+        "Crea primero S02PERSON y luego S02USER con el mismo UUID, asigna siempre "
+        "el rol por defecto configurado (DEFAULT_ROLE_NAME, normalmente USER) e "
+        "ignora cualquier rol enviado por el cliente. Devuelve tokens de sesion."
     ),
 )
 async def register(payload: RegisterRequest, session: AsyncSession = Depends(get_db)):

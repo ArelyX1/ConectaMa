@@ -10,6 +10,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
+from shared.config import settings
+
 logger = logging.getLogger(__name__)
 
 
@@ -69,12 +71,26 @@ def register_exception_handlers(app: FastAPI) -> None:
             content={"error": {"code": "validation_error", "message": "Datos invalidos", "details": exc.errors()}},
         )
 
+    def _safe_db_detail(exc: DBAPIError, default: str) -> str:
+        # En produccion no se expone el mensaje crudo de PostgreSQL (puede
+        # incluir SQL, nombres de columnas o valores). Se sigue registrando en
+        # el log para diagnostico.
+        return default if settings.is_production else _db_message(exc)
+
     @app.exception_handler(IntegrityError)
     async def _integrity_error(_: Request, exc: IntegrityError) -> JSONResponse:
         logger.warning("IntegrityError: %s", _db_message(exc))
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
-            content={"error": {"code": "integrity_error", "message": _db_message(exc)}},
+            content={
+                "error": {
+                    "code": "integrity_error",
+                    "message": _safe_db_detail(
+                        exc,
+                        "El recurso entra en conflicto con una restriccion de la base de datos",
+                    ),
+                }
+            },
         )
 
     @app.exception_handler(DBAPIError)
@@ -82,7 +98,12 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.exception("DBAPIError")
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
-            content={"error": {"code": "database_error", "message": _db_message(exc)}},
+            content={
+                "error": {
+                    "code": "database_error",
+                    "message": _safe_db_detail(exc, "Solicitud invalida para la base de datos"),
+                }
+            },
         )
 
     @app.exception_handler(Exception)

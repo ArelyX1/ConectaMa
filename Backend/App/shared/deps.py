@@ -52,6 +52,9 @@ def require_any_permission(permissions: tuple[str, ...] | list[str] | str) -> Ca
         user_id = str(claims["sub"])
         for code in codes:
             if await casbin_engine.enforce(session, user_id, code):
+                # El router necesita saber que permiso se aplico para decidir
+                # si el alcance es propio (*_OWN) o global.
+                claims["_matched_permission"] = code
                 return claims
         raise ForbiddenError(
             "No tienes ninguno de los permisos requeridos: " + ", ".join(codes)

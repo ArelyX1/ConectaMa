@@ -5,7 +5,12 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from shared.security.password_policy import (
+    MAX_PASSWORD_LENGTH,
+    ensure_password_fits_column,
+)
 
 
 class RegisterRequest(BaseModel):
@@ -25,12 +30,21 @@ class RegisterRequest(BaseModel):
     # Cuenta
     cusername: str = Field(..., max_length=20)
     cemail: EmailStr
-    password: str = Field(..., min_length=8, max_length=128)
+    password: str = Field(..., min_length=8, max_length=MAX_PASSWORD_LENGTH)
     nidaccountprovider: int | None = None
     cphotourl: str | None = None
 
-    # Rol inicial (por defecto USER)
-    role_name: str = "USER"
+    # Campo aceptado por compatibilidad, pero IGNORADO por seguridad: el
+    # servidor siempre asigna settings.default_role_name (USER).
+    role_name: str = Field(
+        default="USER",
+        description="Ignorado por seguridad; el rol inicial lo define el servidor",
+    )
+
+    @field_validator("password")
+    @classmethod
+    def _password_bytes(cls, value: str) -> str:
+        return ensure_password_fits_column(value)
 
 
 class LoginRequest(BaseModel):
@@ -43,7 +57,12 @@ class LoginRequest(BaseModel):
         min_length=1,
         max_length=100,
     )
-    password: str = Field(..., min_length=1, max_length=128)
+    password: str = Field(..., min_length=1, max_length=MAX_PASSWORD_LENGTH)
+
+    @field_validator("password")
+    @classmethod
+    def _password_bytes(cls, value: str) -> str:
+        return ensure_password_fits_column(value)
 
 
 class RefreshRequest(BaseModel):
@@ -76,12 +95,22 @@ class ResetPasswordRequest(BaseModel):
         min_length=10,
         description="Access token temporal entregado por Supabase en el enlace del correo",
     )
-    new_password: str = Field(..., min_length=8, max_length=128)
+    new_password: str = Field(..., min_length=8, max_length=MAX_PASSWORD_LENGTH)
+
+    @field_validator("new_password")
+    @classmethod
+    def _password_bytes(cls, value: str) -> str:
+        return ensure_password_fits_column(value)
 
 
 class ChangePasswordRequest(BaseModel):
-    current_password: str = Field(..., min_length=1, max_length=128)
-    new_password: str = Field(..., min_length=8, max_length=128)
+    current_password: str = Field(..., min_length=1, max_length=MAX_PASSWORD_LENGTH)
+    new_password: str = Field(..., min_length=8, max_length=MAX_PASSWORD_LENGTH)
+
+    @field_validator("current_password", "new_password")
+    @classmethod
+    def _password_bytes(cls, value: str) -> str:
+        return ensure_password_fits_column(value)
 
 
 class TokenPairResponse(BaseModel):

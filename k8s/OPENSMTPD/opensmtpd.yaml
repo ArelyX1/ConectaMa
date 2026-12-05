@@ -1,0 +1,136 @@
+apiVersion: v1
+data:
+  ADMIN_EMAIL: noreply@nervyai.xyz
+  MAX_DEFERRED: '20'
+  MAX_MESSAGE_SIZE: 10M
+  QUEUE_TTL: 1d
+  RELAY_HOST: smtp-relay.brevo.com
+  RELAY_PORT: '587'
+  RELAY_SCHEME: smtp+tls
+  RELAY_USER: c6d1ec001@smtp-brevo.com
+  SMTP_HOSTNAME: mail.nervyai.xyz
+kind: ConfigMap
+metadata:
+  annotations:
+    nervyai.io/dependent-application: conectama
+    nervyai.io/description: SMTP relay service for ConectaMa password recovery
+    nervyai.io/organization: nervyai
+    nervyai.io/provider-service: smtp-relay
+  labels:
+    component: smtp-relay
+    org: nervyai
+    provider: opensmtpd
+  name: opensmtpd-config
+  namespace: nervyai
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    nervyai.io/dependent-application: conectama-api
+    nervyai.io/description: SMTP relay service for ConectaMa password recovery
+    nervyai.io/organization: nervyai
+    nervyai.io/provider-service: smtp-relay
+  labels:
+    app: opensmtpd
+    component: smtp-relay
+    org: nervyai
+    provider: opensmtpd
+  name: opensmtpd
+  namespace: nervyai
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: opensmtpd
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: opensmtpd
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - envFrom:
+        - configMapRef:
+            name: opensmtpd-config
+        - secretRef:
+            name: opensmtpd-relay
+        image: arelyxl/nervyai-smtpd:v1.0
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 15
+          periodSeconds: 30
+          tcpSocket:
+            port: smtp
+          timeoutSeconds: 3
+        name: smtpd
+        ports:
+        - containerPort: 25
+          name: smtp
+        - containerPort: 587
+          name: submission
+        readinessProbe:
+          periodSeconds: 10
+          tcpSocket:
+            port: smtp
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: 200m
+            ephemeral-storage: 256Mi
+            memory: 64Mi
+          requests:
+            cpu: 10m
+            ephemeral-storage: 16Mi
+            memory: 16Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: false
+        startupProbe:
+          failureThreshold: 30
+          periodSeconds: 2
+          tcpSocket:
+            port: smtp
+        volumeMounts:
+        - mountPath: /var/spool/smtpd
+          name: spool
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - emptyDir:
+          sizeLimit: 128Mi
+        name: spool
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    nervyai.io/dependent-application: conectama-api
+    nervyai.io/description: SMTP relay service for ConectaMa password recovery
+    nervyai.io/organization: nervyai
+    nervyai.io/provider-service: smtp-relay
+  labels:
+    app: opensmtpd
+    component: smtp-relay
+    org: nervyai
+    provider: opensmtpd
+  name: opensmtpd
+  namespace: nervyai
+spec:
+  ports:
+  - name: smtp
+    port: 25
+    targetPort: smtp
+  - name: submission
+    port: 587
+    targetPort: submission
+  selector:
+    app: opensmtpd
+    component: smtp-relay
+    org: nervyai
+    provider: opensmtpd
+  type: ClusterIP

@@ -34,6 +34,11 @@ async def is_revoked(token: str, payload: dict) -> bool:
 async def verify_access_token(token: str) -> dict:
     if settings.supabase_enabled:
         payload = await supabase_auth.verify_jwt(token)
+        # La anon key y la service role key de GoTrue son JWT validos por firma
+        # pero no representan a un usuario. Sin `sub` no hay identidad a la que
+        # aplicar permisos (antes esto terminaba en un KeyError -> HTTP 500).
+        if not payload.get("sub"):
+            raise UnauthorizedError("El token no corresponde a un usuario")
     else:
         payload = jwt_service.decode_token(token, expected_type="access")
 

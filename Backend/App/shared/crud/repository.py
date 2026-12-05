@@ -58,6 +58,9 @@ class GenericRepository:
     def _select_columns(self, *, include_geometry: bool = False) -> list[str]:
         columns: list[str] = []
         for column in self.spec.columns:
+            if column.sensitive:
+                # Nunca se devuelven hashes/sales por la API.
+                continue
             quoted = qident(column.name)
             if column.type == "geometry":
                 if include_geometry:
@@ -66,15 +69,29 @@ class GenericRepository:
             columns.append(quoted)
         return columns
 
+    def _returning_columns(self) -> str:
+        """Columnas devueltas por INSERT/UPDATE/DELETE (sin datos sensibles)."""
+        columns = [
+            qident(column.name)
+            for column in self.spec.columns
+            if not column.sensitive and column.type != "geometry"
+        ]
+        return ", ".join(columns) if columns else "*"
+
     def _build_where(
         self,
         *,
         filters: dict[str, Any] | None = None,
         q: str | None = None,
         date_ranges: dict[str, tuple[Any, Any]] | None = None,
+        owner_uid: str | None = None,
     ) -> tuple[list[str], dict[str, Any]]:
         clauses: list[str] = []
         params: dict[str, Any] = {}
+
+        if owner_uid and self.spec.owner_where:
+            clauses.append("(" + " OR ".join(self.spec.owner_where) + ")")
+            params["owner_uid"] = owner_uid
 
         for name, value in (filters or {}).items():
             column = self.spec.column_map.get(name)
@@ -83,7 +100,9 @@ class GenericRepository:
             if value is None:
                 continue
             key = f"f_{name}"
-            clauses.append(f"{qident(name)} = :{key}")
+            clauses.append(
+                f"{qident(name)} = {self._column_placeholder(column, key)}"
+            )
             params[key] = _json_value(value)
 
         if q:
@@ -100,11 +119,15 @@ class GenericRepository:
                 continue
             if start is not None:
                 key = f"d_{name}_from"
-                clauses.append(f"{qident(name)} >= :{key}")
+                clauses.append(
+                    f"{qident(name)} >= {self._column_placeholder(column, key)}"
+                )
                 params[key] = start
             if end is not None:
                 key = f"d_{name}_to"
-                clauses.append(f"{qident(name)} <= :{key}")
+                clauses.append(
+                    f"{qident(name)} <= {self._column_placeholder(column, key)}"
+                )
                 params[key] = end
 
         return clauses, params
@@ -121,11 +144,14 @@ class GenericRepository:
         sort: str | None = None,
         order: str = "desc",
         include_geometry: bool = False,
+        owner_uid: str | None = None,
     ) -> dict[str, Any]:
         page = max(1, page)
         page_size = min(max(1, page_size), 200)
 
-        clauses, params = self._build_where(filters=filters, q=q, date_ranges=date_ranges)
+        clauses, params = self._build_where(
+            filters=filters, q=q, date_ranges=date_ranges, owner_uid=owner_uid
+        )
         where_sql = (" WHERE " + " AND ".join(clauses)) if clauses else ""
 
         table = qident(self.spec.name)
@@ -162,9 +188,28 @@ class GenericRepository:
             if name not in pk or pk[name] is None:
                 raise BadRequestError(f"Falta la llave primaria '{name}'")
             key = f"pk_{name}"
-            clauses.append(f"{qident(name)} = :{key}")
+            column = self.spec.column_map[name]
+            # Igual que en escrituras, se castea el parametro para que asyncpg
+            # reciba el tipo correcto (uuid/date/timestamptz) sin ambiguedad.
+            clauses.append(
+                f"{qident(name)} = {self._column_placeholder(column, key)}"
+            )
             params[key] = _json_value(pk[name])
         return " AND ".join(clauses), params
+
+    async def is_owned(
+        self, session: AsyncSession, pk: dict[str, Any], owner_uid: str
+    ) -> bool:
+        """True si la fila existe y pertenece al usuario segun el spec."""
+        if not self.spec.owner_where:
+            return True
+        where_sql, params = self._pk_where(pk)
+        params["owner_uid"] = owner_uid
+        sql = (
+            f"SELECT 1 FROM {qident(self.spec.name)} WHERE {where_sql} "
+            f"AND ({' OR '.join(self.spec.owner_where)}) LIMIT 1"
+        )
+        return (await session.execute(text(sql), params)).first() is not None
 
     async def get(
         self,
@@ -226,7 +271,7 @@ class GenericRepository:
         )
         sql = (
             f"INSERT INTO {qident(self.spec.name)} ({column_names}) "
-            f"VALUES ({placeholders}) RETURNING *"
+            f"VALUES ({placeholders}) RETURNING {self._returning_columns()}"
         )
         row = (await session.execute(text(sql), params)).first()
         await session.commit()
@@ -249,7 +294,7 @@ class GenericRepository:
 
         sql = (
             f"UPDATE {qident(self.spec.name)} SET {', '.join(assignments)} "
-            f"WHERE {where_sql} RETURNING *"
+            f"WHERE {where_sql} RETURNING {self._returning_columns()}"
         )
         row = (await session.execute(text(sql), {**params, **pk_params})).first()
         await session.commit()
@@ -271,9 +316,15 @@ class GenericRepository:
             assignments = [f'{qident("bisactive")} = false']
             if "tmodifiedat" in self.spec.column_map:
                 assignments.append(f'{qident("tmodifiedat")} = now()')
-            sql = f"UPDATE {table} SET {', '.join(assignments)} WHERE {where_sql} RETURNING *"
+            sql = (
+                f"UPDATE {table} SET {', '.join(assignments)} "
+                f"WHERE {where_sql} RETURNING {self._returning_columns()}"
+            )
         else:
-            sql = f"DELETE FROM {table} WHERE {where_sql} RETURNING *"
+            sql = (
+                f"DELETE FROM {table} WHERE {where_sql} "
+                f"RETURNING {self._returning_columns()}"
+            )
 
         row = (await session.execute(text(sql), params)).first()
         await session.commit()
@@ -294,6 +345,11 @@ class GenericService:
 
     async def get(self, session: AsyncSession, pk: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
         return await self.repository.get(session, pk, **kwargs)
+
+    async def is_owned(
+        self, session: AsyncSession, pk: dict[str, Any], owner_uid: str
+    ) -> bool:
+        return await self.repository.is_owned(session, pk, owner_uid)
 
     async def create(self, session: AsyncSession, data: dict[str, Any]) -> dict[str, Any]:
         return await self.repository.create(session, data)

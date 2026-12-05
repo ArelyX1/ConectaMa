@@ -21,5 +21,5 @@ async def reload_casbin(
     session: AsyncSession = Depends(get_db),
     _: dict = Depends(require_permission("CONFIG_UPDATE")),
 ) -> dict:
-    await casbin_engine.reload(session)
+    await casbin_engine.refresh(session)
     return {"success": True}

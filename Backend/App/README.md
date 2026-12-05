@@ -168,11 +168,24 @@ La imagen compila `rust_services` en una etapa Rust y lo instala en la imagen Py
 
 ## Kubernetes
 
-`k8s/` incluye `configmap.yaml`, `secret.yaml` (rellenar valores), `deployment.yaml`
-(2 replicas, probes `/health/live` y `/health/ready`, non-root) y `valkey.yaml`.
+Los manifiestos de Kubernetes viven en la raiz del repo, en `k8s/backend/`
+(ver `k8s/backend/README.md`): `configmap.yaml`, `secret.yaml` (rellenar valores),
+`deployment.yaml` (2 replicas, probes `/health/live` y `/health/ready`, non-root)
+y `valkey.yaml`.
+
+> **Namespace:** todos los manifiestos declaran `metadata.namespace: conectama`.
+> Si el cluster no tiene ese namespace, `kubectl apply` falla con
+> `namespaces "conectama" not found`. Antes de aplicar:
+> - crear el namespace: `kubectl create namespace conectama`, o
+> - cambiar `namespace:` en los 4 archivos (`configmap.yaml`, `secret.yaml`,
+>   `deployment.yaml`, `valkey.yaml`) por uno existente.
+> Si GoTrue corre en otro namespace que el servicio SMTP (`nervyai`), debe usar
+> `opensmtpd.nervyai.svc.cluster.local` como `GOTRUE_SMTP_HOST`.
 
 ```bash
-kubectl apply -f k8s/configmap.yaml -f k8s/secret.yaml -f k8s/valkey.yaml -f k8s/deployment.yaml
+# desde la raiz del repositorio
+kubectl apply -f k8s/backend/configmap.yaml -f k8s/backend/secret.yaml \
+  -f k8s/backend/valkey.yaml -f k8s/backend/deployment.yaml
 ```
 
 Ajusta `DB_HOST`/`VALKEY_HOST` a los Services reales del cluster. La API no se conecta a

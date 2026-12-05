@@ -31,6 +31,9 @@ async def list_tables(
                 ).scalar_one()
             )
         except Exception:
+            # Si una tabla falla, la transaccion de PostgreSQL queda abortada y
+            # el resto de conteos fallarian tambien. Se limpia para continuar.
+            await session.rollback()
             total = -1
         result.append(
             {

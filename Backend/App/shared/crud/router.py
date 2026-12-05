@@ -26,10 +26,13 @@ from shared.crud.repository import GenericService
 from shared.crud.schemas import create_model_for, update_model_for
 from shared.crud.table_spec import ColumnSpec, TableSpec
 from shared.database import get_db
-from shared.deps import get_current_user, require_any_permission
-from shared.errors import BadRequestError
+from shared.deps import require_any_permission
+from shared.errors import BadRequestError, NotFoundError
 
 AfterChange = Callable[[AsyncSession], Awaitable[None]]
+BeforeCreate = Callable[
+    [AsyncSession, dict, dict[str, Any]], Awaitable[dict[str, Any]]
+]
 
 
 def _coerce(column: ColumnSpec, raw: Any) -> Any:
@@ -78,14 +81,42 @@ def _pk_from_request(spec: TableSpec, request: Request) -> dict[str, Any]:
     return pk
 
 
+def _uid(claims: dict) -> str:
+    return str(claims["sub"])
+
+
+def _is_own_scope(spec: TableSpec, claims: dict) -> bool:
+    """True si el permiso que autorizo la peticion es de alcance propio."""
+    return claims.get("_matched_permission") in spec.own_permissions
+
+
+def _strip_admin_only(spec: TableSpec, data: dict[str, Any]) -> dict[str, Any]:
+    return {
+        name: value
+        for name, value in data.items()
+        if not (name in spec.column_map and spec.column_map[name].admin_only)
+    }
+
+
+def _sanitize_own_update(spec: TableSpec, data: dict[str, Any]) -> dict[str, Any]:
+    blocked = set(spec.owner_create_columns) | set(spec.owner_immutable_columns)
+    return {
+        name: value
+        for name, value in _strip_admin_only(spec, data).items()
+        if name not in blocked
+    }
+
+
 def build_crud_router(
     spec: TableSpec,
     *,
     prefix: str,
     tags: list[str] | None = None,
     enable_create: bool = True,
+    enable_update: bool = True,
     default_soft_delete: bool = False,
     after_change: AfterChange | None = None,
+    before_create: BeforeCreate | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix=prefix, tags=tags or [spec.label])
     service = GenericService(spec)
@@ -106,7 +137,7 @@ def build_crud_router(
         order: str = Query("desc", pattern="^(asc|desc|ASC|DESC)$"),
         include_geometry: bool = Query(False, description="Incluir GeoJSON (solo tablas con geometria)"),
         session: AsyncSession = Depends(get_db),
-        _: dict = Depends(require_any_permission(spec.view_permissions)),
+        claims: dict = Depends(require_any_permission(spec.view_permissions)),
     ) -> dict[str, Any]:
         filters: dict[str, Any] = {}
         for column in spec.filterable_columns:
@@ -135,6 +166,7 @@ def build_crud_router(
             sort=sort,
             order=order,
             include_geometry=include_geometry,
+            owner_uid=_uid(claims) if _is_own_scope(spec, claims) else None,
         )
 
     list_items.__doc__ = (
@@ -155,11 +187,15 @@ def build_crud_router(
         request: Request,
         include_geometry: bool = Query(False),
         session: AsyncSession = Depends(get_db),
-        _: dict = Depends(require_any_permission(spec.view_permissions)),
+        claims: dict = Depends(require_any_permission(spec.view_permissions)),
     ) -> dict[str, Any]:
-        return await service.get(
-            session, _pk_from_request(spec, request), include_geometry=include_geometry
-        )
+        pk = _pk_from_request(spec, request)
+        if _is_own_scope(spec, claims) and not await service.is_owned(
+            session, pk, _uid(claims)
+        ):
+            # No revelar si la fila existe pero es de otro usuario.
+            raise NotFoundError(f"{spec.label} no encontrado")
+        return await service.get(session, pk, include_geometry=include_geometry)
 
     router.add_api_route(
         pk_path,
@@ -175,9 +211,18 @@ def build_crud_router(
             request: Request,
             body: Any = ...,
             session: AsyncSession = Depends(get_db),
-            _: dict = Depends(require_any_permission(spec.create_permissions)),
+            claims: dict = Depends(require_any_permission(spec.create_permissions)),
         ) -> dict[str, Any]:
             data = CreateModel.model_validate(body).model_dump(exclude_unset=True)
+            own = _is_own_scope(spec, claims)
+            if own:
+                # Nunca confiar en el uid enviado por el cliente para una
+                # creacion con permiso *_OWN.
+                for column in spec.owner_create_columns:
+                    data[column] = _uid(claims)
+                data = _strip_admin_only(spec, data)
+            if before_create is not None:
+                data = await before_create(session, claims, data)
             created = await service.create(session, data)
             if after_change is not None:
                 await after_change(session)
@@ -194,37 +239,56 @@ def build_crud_router(
         )
 
     # --------------------------------------------------------------- update
-    async def update_item(
-        request: Request,
-        body: Any = ...,
-        session: AsyncSession = Depends(get_db),
-        _: dict = Depends(require_any_permission(spec.update_permissions)),
-    ) -> dict[str, Any]:
-        data = UpdateModel.model_validate(body).model_dump(exclude_unset=True)
-        updated = await service.update(session, _pk_from_request(spec, request), data)
-        if after_change is not None:
-            await after_change(session)
-        return updated
+    if enable_update:
+        async def update_item(
+            request: Request,
+            body: Any = ...,
+            session: AsyncSession = Depends(get_db),
+            claims: dict = Depends(require_any_permission(spec.update_permissions)),
+        ) -> dict[str, Any]:
+            data = UpdateModel.model_validate(body).model_dump(exclude_unset=True)
+            pk = _pk_from_request(spec, request)
+            if _is_own_scope(spec, claims):
+                if not await service.is_owned(session, pk, _uid(claims)):
+                    raise NotFoundError(f"{spec.label} no encontrado")
+                data = _sanitize_own_update(spec, data)
+                if not data:
+                    raise BadRequestError(
+                        "No se enviaron campos propios que se puedan actualizar"
+                    )
+            updated = await service.update(session, pk, data)
+            if after_change is not None:
+                await after_change(session)
+            return updated
 
-    update_item.__annotations__["body"] = UpdateModel
-    router.add_api_route(
-        pk_path,
-        update_item,
-        methods=["PATCH"],
-        name=f"update_{spec.name.lower()}",
-        summary=f"Actualizar {spec.label}",
-    )
+        update_item.__annotations__["body"] = UpdateModel
+        router.add_api_route(
+            pk_path,
+            update_item,
+            methods=["PATCH"],
+            name=f"update_{spec.name.lower()}",
+            summary=f"Actualizar {spec.label}",
+        )
 
     # --------------------------------------------------------------- delete
     async def delete_item(
         request: Request,
         soft: bool = Query(default_soft_delete, description="Desactivar en lugar de borrar"),
         session: AsyncSession = Depends(get_db),
-        _: dict = Depends(require_any_permission(spec.delete_permissions)),
+        claims: dict = Depends(require_any_permission(spec.delete_permissions)),
     ) -> dict[str, Any]:
-        return await service.delete(
-            session, _pk_from_request(spec, request), soft=soft
-        )
+        pk = _pk_from_request(spec, request)
+        if _is_own_scope(spec, claims) and not await service.is_owned(
+            session, pk, _uid(claims)
+        ):
+            raise NotFoundError(f"{spec.label} no encontrado")
+        deleted = await service.delete(session, pk, soft=soft)
+        # Los borrados tambien pueden cambiar las politicas (p. ej. eliminar un
+        # rol/permiso o una asignacion persona-rol). Antes solo se recargaba en
+        # create/update y los permisos quedaban obsoletos hasta el TTL.
+        if after_change is not None:
+            await after_change(session)
+        return deleted
 
     router.add_api_route(
         pk_path,

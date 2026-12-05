@@ -57,7 +57,10 @@ class AuthService:
                     'FROM "S02USER" u JOIN "S02PERSON" p ON p."uidperson" = u."uiduser" '
                     'WHERE lower(u."cemail") = lower(:identifier) '
                     '   OR lower(u."cusername") = lower(:identifier) '
-                    'ORDER BY u."tcreatedat" ASC LIMIT 1'
+                    # Si un username coincide con el correo de otra cuenta,
+                    # priorizar siempre la coincidencia por correo.
+                    'ORDER BY (lower(u."cemail") = lower(:identifier)) DESC, '
+                    '         u."tcreatedat" ASC LIMIT 1'
                 ),
                 {"identifier": identifier},
             )
@@ -134,6 +137,27 @@ class AuthService:
         }
 
     # ------------------------------------------------------------- helpers
+    async def _ensure_username_available(
+        self, session: AsyncSession, username: str
+    ) -> None:
+        """`cusername` no es unico en la base, pero el login lo usa como
+        identificador. Se impide crear duplicados por aplicacion para que el
+        inicio de sesion por usuario no sea ambiguo.
+        """
+        row = (
+            await session.execute(
+                text(
+                    'SELECT 1 FROM "S02USER" '
+                    'WHERE lower("cusername") = lower(:username) LIMIT 1'
+                ),
+                {"username": username},
+            )
+        ).first()
+        if row is not None:
+            raise ConflictError(
+                f"El nombre de usuario '{username}' ya esta en uso"
+            )
+
     async def _resolve_role(self, session: AsyncSession, role_name: str) -> int:
         row = (
             await session.execute(
@@ -246,6 +270,8 @@ class AuthService:
         if existing:
             raise ConflictError("El correo electronico ya esta registrado")
 
+        await self._ensure_username_available(session, data.cusername)
+
         existing_doc = (
             await session.execute(
                 text(
@@ -264,7 +290,9 @@ class AuthService:
 
         created_in_gotrue = False
         auth_response: dict[str, Any] | None = None
-        email = str(data.cemail)
+        # uq_user_email es sensible a mayusculas; se normaliza para que
+        # "Ana@X.com" y "ana@x.com" no creen dos cuentas distintas.
+        email = str(data.cemail).strip().lower()
         try:
             auth_user = await supabase_auth.admin_create_user(
                 email=email,
@@ -370,6 +398,8 @@ class AuthService:
         if existing:
             raise ConflictError("El correo electronico ya esta registrado")
 
+        await self._ensure_username_available(session, data.cusername)
+
         existing_doc = (
             await session.execute(
                 text(
@@ -433,7 +463,7 @@ class AuthService:
                 {
                     "uid": uid,
                     "cusername": data.cusername,
-                    "cemail": str(data.cemail),
+                    "cemail": str(data.cemail).strip().lower(),
                     "password": hashed_password,
                     "salt": salt,
                     "provider": provider_id,
@@ -633,6 +663,10 @@ class AuthService:
             token = claims.get("_access_token")
             if not token:
                 raise UnauthorizedError("Falta el access token de GoTrue")
+            # El esquema exige current_password; no basta con poseer el access
+            # token. Se valida contra GoTrue (fuente autoritativa) antes de
+            # cambiarla.
+            await supabase_auth.sign_in(str(user["cemail"]), data.current_password)
             await supabase_auth.update_password(str(token), data.new_password)
         else:
             if not rust_crypto.verify_password(

@@ -20,6 +20,8 @@ import casbin
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from shared.security.valkey import valkey
+
 logger = logging.getLogger(__name__)
 
 MODEL_PATH = Path(__file__).with_name("model.conf")
@@ -88,6 +90,16 @@ class CasbinEngine:
 
     async def reload(self, session: AsyncSession) -> None:
         await self.ensure_loaded(session, force=True)
+
+    async def refresh(self, session: AsyncSession) -> None:
+        """Recarga politicas y descarta la cache de permisos por usuario.
+
+        `reload` solo actualiza el enforcer; las respuestas de /auth/me y
+        /auth/login leen `auth:permissions:{uid}` desde Valkey, por lo que sin
+        este borrado seguian mostrando permisos viejos hasta 15 minutos.
+        """
+        await self.reload(session)
+        await valkey.delete_prefix("auth:permissions:")
 
     async def enforce(self, session: AsyncSession, user_id: str, permission: str) -> bool:
         await self.ensure_loaded(session)
