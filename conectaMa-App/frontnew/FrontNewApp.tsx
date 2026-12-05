@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SlideScreen } from './components/Animations';
 import { GradientBackground } from './components/GradientBackground';
 import { useFrontNewFonts } from './useFrontNewFonts';
 import { LoginScreen } from './screens/LoginScreen';
@@ -27,24 +29,17 @@ type Props = {
   initialStep?: Step;
 };
 
-/**
- * Vista previa de las pantallas nuevas.
- *
- * Este componente es independiente de App.js y de la navegación actual:
- * no reemplaza nada. Para verlo, renderízalo desde un entry point propio
- * o temporalmente desde App.js.
- */
 export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
   const [fontsLoaded] = useFrontNewFonts();
   const [step, setStep] = useState<Step>(initialStep);
+  const [justRegistered, setJustRegistered] = useState(false);
 
   if (!fontsLoaded) {
-    // Mientras cargan Montserrat y Nunito, se muestra solo el degradado.
     return <GradientBackground />;
   }
 
   return (
-    <View style={styles.fill}>
+    <GestureHandlerRootView style={styles.fill}>
       {step === 'welcome' && (
         <WelcomeScreen
           onLogin={() => setStep('login')}
@@ -65,52 +60,69 @@ export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
       )}
 
       {step === 'login' && (
-        <LoginScreen
-          onLogin={() => setStep('main')}
-          onForgotPassword={() =>
-            Alert.alert(
-              'Vista previa',
-              'Aquí abrirías la recuperación de contraseña.'
-            )
-          }
-          onSocialPress={(provider) =>
-            Alert.alert('Vista previa', `Login social: ${provider}`)
-          }
-        />
+        <SlideScreen onSwipeBack={() => setStep('welcome')}>
+          <LoginScreen
+            onLogin={() => setStep('main')}
+            onForgotPassword={() =>
+              Alert.alert(
+                'Vista previa',
+                'Aquí abrirías la recuperación de contraseña.'
+              )
+            }
+            onSocialPress={(provider) =>
+              Alert.alert('Vista previa', `Login social: ${provider}`)
+            }
+          />
+        </SlideScreen>
       )}
 
       {step === 'register' && (
-        <RegisterScreen
-          onClose={() => setStep('welcome')}
-          onFinish={() => setStep('onboarding')}
-        />
+        <SlideScreen onSwipeBack={() => setStep('welcome')}>
+          <RegisterScreen
+            onClose={() => setStep('welcome')}
+            onFinish={() => {
+              setJustRegistered(true);
+              setStep('onboarding');
+            }}
+          />
+        </SlideScreen>
       )}
 
       {step === 'onboarding' && (
-        <OnboardingScreen
-          onNext={() => setStep('activity')}
-          onSkip={() => setStep('main')}
-        />
+        <SlideScreen onSwipeBack={() => setStep('welcome')}>
+          <OnboardingScreen
+            onNext={() => setStep('activity')}
+            onSkip={() => setStep('main')}
+          />
+        </SlideScreen>
       )}
 
       {step === 'activity' && (
-        <ActivityOnboardingScreen onNext={() => setStep('requests')} />
+        <SlideScreen onSwipeBack={() => setStep('onboarding')}>
+          <ActivityOnboardingScreen onNext={() => setStep('requests')} />
+        </SlideScreen>
       )}
 
       {step === 'requests' && (
-        <RequestsOnboardingScreen onNext={() => setStep('discover')} />
+        <SlideScreen onSwipeBack={() => setStep('activity')}>
+          <RequestsOnboardingScreen onNext={() => setStep('discover')} />
+        </SlideScreen>
       )}
 
       {step === 'discover' && (
-        <DiscoverOnboardingScreen onNext={() => setStep('match')} />
+        <SlideScreen onSwipeBack={() => setStep('requests')}>
+          <DiscoverOnboardingScreen onNext={() => setStep('match')} />
+        </SlideScreen>
       )}
 
       {step === 'match' && (
-        <MatchChatOnboardingScreen onNext={() => setStep('main')} />
+        <SlideScreen onSwipeBack={() => setStep('discover')}>
+          <MatchChatOnboardingScreen onNext={() => setStep('main')} />
+        </SlideScreen>
       )}
 
-      {step === 'main' && <MainTabsPreview />}
-    </View>
+      {step === 'main' && <MainTabsPreview initialPulse={justRegistered} />}
+    </GestureHandlerRootView>
   );
 };
 

@@ -24,6 +24,7 @@ type Props = {
   onOpenDetails?: () => void;
   onRateService?: () => void;
   onReportProblem?: () => void;
+  pulseActivity?: number;
 };
 
 const TABS: { key: ActivityTab; label: string; left: number; width: number }[] = [
@@ -42,6 +43,7 @@ export const ActivityScreen = ({
   onOpenDetails,
   onRateService,
   onReportProblem,
+  pulseActivity
 }: Props) => {
   const [activeTab, setActiveTab] = useState<ActivityTab>('all');
   const [simLoading, setSimLoading] = useState(true);
@@ -138,7 +140,11 @@ export const ActivityScreen = ({
           </>
         )}
 
-        <BottomNavigation activeTab="activity" onChange={onTabChange} />
+        <BottomNavigation
+          activeTab="activity"
+          onChange={onTabChange}
+          pulseActivity={pulseActivity}
+        />
       </DesignCanvas>
     </View>
   );

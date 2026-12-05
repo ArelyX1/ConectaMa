@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SlideScreen } from './components/Animations';
 import type { MainTab } from './components/BottomNavigation';
 import type {
   ChatConversation,
@@ -17,14 +18,15 @@ type OpenChat = {
   variant: ChatVariant;
 };
 
-/**
- * Vista previa de las pantallas principales con la barra de 5 pestañas.
- * No reemplaza la navegación actual de la app.
- */
-export const MainTabsPreview = () => {
+type Props = {
+  initialPulse?: boolean;
+};
+
+export const MainTabsPreview = ({ initialPulse = false }: Props) => {
   const [tab, setTab] = useState<MainTab>('home');
   const [openChat, setOpenChat] = useState<OpenChat | null>(null);
   const [creatingRequest, setCreatingRequest] = useState(false);
+  const [activityPulse, setActivityPulse] = useState(initialPulse ? 1 : 0);
 
   const handleTabChange = (next: MainTab) => {
     setOpenChat(null);
@@ -33,17 +35,21 @@ export const MainTabsPreview = () => {
 
   if (creatingRequest) {
     return (
-      <RequestFormScreen
-        onClose={() => setCreatingRequest(false)}
-        onViewRequest={() => {
-          setCreatingRequest(false);
-          setTab('activity');
-        }}
-        onGoHome={() => {
-          setCreatingRequest(false);
-          setTab('home');
-        }}
-      />
+      <SlideScreen onSwipeBack={() => setCreatingRequest(false)}>
+        <RequestFormScreen
+          onClose={() => setCreatingRequest(false)}
+          onViewRequest={() => {
+            setCreatingRequest(false);
+            setActivityPulse((p) => p + 1);
+            setTab('activity');
+          }}
+          onGoHome={() => {
+            setCreatingRequest(false);
+            setActivityPulse((p) => p + 1);
+            setTab('home');
+          }}
+        />
+      </SlideScreen>
     );
   }
 
@@ -52,18 +58,25 @@ export const MainTabsPreview = () => {
   }
 
   if (tab === 'activity') {
-    return <ActivityScreen onTabChange={handleTabChange} />;
+    return (
+      <ActivityScreen
+        onTabChange={handleTabChange}
+        pulseActivity={activityPulse}
+      />
+    );
   }
 
   if (tab === 'chats') {
     if (openChat) {
       return (
-        <ChatDetailScreen
-          variant={openChat.variant}
-          name={openChat.conversation.name}
-          service={openChat.conversation.service}
-          onBack={() => setOpenChat(null)}
-        />
+        <SlideScreen onSwipeBack={() => setOpenChat(null)}>
+          <ChatDetailScreen
+            variant={openChat.variant}
+            name={openChat.conversation.name}
+            service={openChat.conversation.service}
+            onBack={() => setOpenChat(null)}
+          />
+        </SlideScreen>
       );
     }
 
@@ -86,6 +99,7 @@ export const MainTabsPreview = () => {
       onTabChange={handleTabChange}
       onMamiMatchPress={() => setTab('discover')}
       onAlertPress={() => setCreatingRequest(true)}
+      pulseActivity={activityPulse}
     />
   );
 };

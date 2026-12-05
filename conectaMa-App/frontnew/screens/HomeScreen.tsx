@@ -21,6 +21,7 @@ type Props = {
   onNotificationsPress?: () => void;
   onMamiMatchPress?: () => void;
   onAlertPress?: () => void;
+  pulseActivity?: number;
 };
 
 type ActionCardProps = {
@@ -66,6 +67,7 @@ export const HomeScreen = ({
   onNotificationsPress,
   onMamiMatchPress,
   onAlertPress,
+  pulseActivity
 }: Props) => (
   <View style={styles.screen}>
     <DesignCanvas width={MAIN_DESIGN.width} height={MAIN_DESIGN.height}>
@@ -115,7 +117,11 @@ export const HomeScreen = ({
         style={styles.alertCard}
       />
 
-      <BottomNavigation activeTab="home" onChange={onTabChange} />
+      <BottomNavigation
+        activeTab="home"
+        onChange={onTabChange}
+        pulseActivity={pulseActivity}
+      />
     </DesignCanvas>
   </View>
 );
