@@ -1,16 +1,12 @@
 import React, { useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { FloatingIcon, PulseView } from '../components/Animations';
 import { DesignCanvas } from '../components/DesignCanvas';
-import { COLORS, FONTS, MAIN_DESIGN } from '../theme';
+import { COLORS, MAIN_DESIGN } from '../theme';
+import { requestFormScreenStyles as styles } from './styles';
 
 type Props = {
   onClose?: () => void;
@@ -81,11 +77,6 @@ const SERVICES: Service[] = [
   },
 ];
 
-/**
- * Flujo “Cuéntanos qué necesitas” en 5 pasos:
- * tipo de servicio, descripción, presupuesto y horario, ubicación y confirmación.
- * Lienzo del diseño: 402 x 874.
- */
 export const RequestFormScreen = ({
   onClose,
   onViewRequest,
@@ -154,10 +145,7 @@ export const RequestFormScreen = ({
 
         <View style={styles.progressTrack} />
         <View
-          style={[
-            styles.progressFill,
-            { width: PROGRESS_WIDTH[step - 1] },
-          ]}
+          style={[styles.progressFill, { width: PROGRESS_WIDTH[step - 1] }]}
         />
 
         {step === 1 && (
@@ -367,9 +355,7 @@ export const RequestFormScreen = ({
             </Pressable>
 
             <Pressable onPress={pickTime} style={styles.timeLabelButton}>
-              <Text style={styles.timeLabel}>
-                {time ?? 'Seleccionar Hora'}
-              </Text>
+              <Text style={styles.timeLabel}>{time ?? 'Seleccionar Hora'}</Text>
             </Pressable>
 
             <Pressable
@@ -460,12 +446,15 @@ export const RequestFormScreen = ({
 
         {step === 5 && (
           <>
-            <Ionicons
-              name="checkmark-circle"
-              size={112}
-              color={COLORS.white}
-              style={styles.successIcon}
-            />
+            <PulseView trigger={step === 5} style={styles.successIcon}>
+              <FloatingIcon triggerKey={step}>
+                <MaterialCommunityIcons
+                  name="check-circle-outline"
+                  size={112}
+                  color={COLORS.white}
+                />
+              </FloatingIcon>
+            </PulseView>
 
             <Text style={styles.successTitle}>¡Solicitud Publicada!</Text>
             <Text style={styles.successMessage}>
@@ -504,452 +493,3 @@ export const RequestFormScreen = ({
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: COLORS.teal,
-  },
-  background: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: 402,
-    height: 874,
-  },
-  back: {
-    position: 'absolute',
-    left: 10,
-    top: 28,
-    width: 54,
-    height: 54,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  progressTrack: {
-    position: 'absolute',
-    left: 50,
-    top: 95,
-    width: 312,
-    height: 13,
-    borderRadius: 15,
-    backgroundColor: COLORS.white,
-  },
-  progressFill: {
-    position: 'absolute',
-    left: 50,
-    top: 95,
-    height: 13,
-    borderRadius: 15,
-    backgroundColor: COLORS.mint,
-  },
-  heading: {
-    position: 'absolute',
-    left: 22,
-    top: 134,
-    width: 358,
-    textAlign: 'center',
-    color: COLORS.white,
-    fontFamily: FONTS.montserratMedium,
-    fontSize: 32,
-    lineHeight: 39,
-  },
-  subheading: {
-    position: 'absolute',
-    left: 50,
-    top: 226,
-    width: 302,
-    textAlign: 'center',
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  sectionTitle: {
-    position: 'absolute',
-    left: 22,
-    top: 303,
-    color: COLORS.white,
-    fontFamily: FONTS.montserratBold,
-    fontSize: 26,
-    lineHeight: 32,
-  },
-  sectionTitleLeft: {
-    position: 'absolute',
-    left: 22,
-    top: 251,
-    color: COLORS.white,
-    fontFamily: FONTS.montserratBold,
-    fontSize: 26,
-    lineHeight: 32,
-  },
-  serviceCard: {
-    position: 'absolute',
-    width: 173,
-    height: 130,
-    borderRadius: 15,
-    backgroundColor: COLORS.white,
-  },
-  cardPressed: {
-    opacity: 0.85,
-  },
-  serviceTitle: {
-    position: 'absolute',
-    left: 14,
-    color: COLORS.teal,
-    fontFamily: FONTS.montserratSemiBold,
-    fontSize: 16,
-    lineHeight: 20,
-  },
-  serviceDescription: {
-    position: 'absolute',
-    left: 14,
-    color: COLORS.teal,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 11.5,
-    lineHeight: 16,
-  },
-  otherField: {
-    position: 'absolute',
-    left: 22,
-    top: 651,
-    width: 358,
-    height: 56,
-    borderRadius: 15,
-    borderWidth: 3,
-    borderColor: COLORS.white,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 15,
-    gap: 6,
-  },
-  otherLabel: {
-    color: COLORS.white,
-    fontFamily: FONTS.montserratSemiBold,
-    fontSize: 16,
-    lineHeight: 20,
-  },
-  otherInput: {
-    flex: 1,
-    paddingVertical: 0,
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 16,
-  },
-  counter: {
-    position: 'absolute',
-    left: 340,
-    top: 276,
-    width: 40,
-    textAlign: 'right',
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 11,
-    lineHeight: 14,
-  },
-  descriptionBox: {
-    position: 'absolute',
-    left: 22,
-    top: 296,
-    width: 358,
-    height: 208,
-    borderRadius: 15,
-    borderWidth: 3,
-    borderColor: COLORS.white,
-  },
-  descriptionInput: {
-    flex: 1,
-    paddingHorizontal: 15,
-    paddingTop: 15,
-    paddingBottom: 15,
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  attachImage: {
-    position: 'absolute',
-    left: 203,
-    top: 466,
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  attachDocument: {
-    position: 'absolute',
-    left: 264,
-    top: 466,
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  attachCamera: {
-    position: 'absolute',
-    left: 300,
-    top: 466,
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  attachAudio: {
-    position: 'absolute',
-    left: 336,
-    top: 466,
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryButton: {
-    position: 'absolute',
-    top: 752,
-    width: 181,
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryButtonStepTwo: {
-    left: 115,
-  },
-  publishButton: {
-    left: 110,
-    top: 753,
-  },
-  primaryButtonText: {
-    color: COLORS.teal,
-    fontFamily: FONTS.montserratSemiBold,
-    fontSize: 16,
-    lineHeight: 20,
-    textAlign: 'center',
-  },
-  amountRow: {
-    position: 'absolute',
-    left: 22,
-    top: 300,
-    height: 58,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  amountPrefix: {
-    color: COLORS.white,
-    fontFamily: FONTS.montserratMedium,
-    fontSize: 48,
-    lineHeight: 58,
-  },
-  amountInput: {
-    minWidth: 200,
-    paddingVertical: 0,
-    paddingHorizontal: 6,
-    color: COLORS.white,
-    fontFamily: FONTS.montserratMedium,
-    fontSize: 48,
-    lineHeight: 58,
-  },
-  budgetHelp: {
-    position: 'absolute',
-    left: 40,
-    top: 382,
-    width: 324,
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  scheduleTitle: {
-    position: 'absolute',
-    left: 22,
-    top: 465,
-    color: COLORS.white,
-    fontFamily: FONTS.montserratBold,
-    fontSize: 26,
-    lineHeight: 32,
-  },
-  dateIcon: {
-    position: 'absolute',
-    left: 86,
-    top: 523,
-    width: 45,
-    height: 45,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  timeIcon: {
-    position: 'absolute',
-    left: 271,
-    top: 523,
-    width: 45,
-    height: 45,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dateLabelButton: {
-    position: 'absolute',
-    left: 43,
-    top: 578,
-    width: 130,
-  },
-  timeLabelButton: {
-    position: 'absolute',
-    left: 228,
-    top: 578,
-    width: 130,
-  },
-  dateLabel: {
-    textAlign: 'center',
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 16,
-    lineHeight: 20,
-  },
-  timeLabel: {
-    textAlign: 'center',
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 16,
-    lineHeight: 20,
-  },
-  locationTitle: {
-    position: 'absolute',
-    left: 22,
-    top: 248,
-    color: COLORS.white,
-    fontFamily: FONTS.montserratBold,
-    fontSize: 26,
-    lineHeight: 32,
-  },
-  locationHelp: {
-    position: 'absolute',
-    left: 22,
-    top: 299,
-    width: 358,
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoMedium,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  addressField: {
-    position: 'absolute',
-    left: 22,
-    top: 364,
-    width: 358,
-    height: 58,
-    borderRadius: 15,
-    borderWidth: 3,
-    borderColor: COLORS.white,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 20,
-    paddingRight: 15,
-    gap: 10,
-  },
-  addressInput: {
-    flex: 1,
-    paddingVertical: 0,
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 14,
-  },
-  currentLocationLabel: {
-    position: 'absolute',
-    left: 22,
-    top: 437,
-    color: COLORS.white,
-    fontFamily: FONTS.montserratMedium,
-    fontSize: 20,
-    lineHeight: 24,
-  },
-  mapPlaceholder: {
-    position: 'absolute',
-    left: 22,
-    top: 475,
-    width: 358,
-    height: 194,
-    borderRadius: 15,
-    borderWidth: 1.5,
-    borderColor: COLORS.white,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  mapPin: {
-    position: 'absolute',
-    left: 156,
-    top: 90,
-  },
-  locateButton: {
-    position: 'absolute',
-    left: 310,
-    top: 144,
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  locationNote: {
-    position: 'absolute',
-    left: 22,
-    top: 693,
-    width: 358,
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoLight,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  successIcon: {
-    position: 'absolute',
-    left: 145,
-    top: 235,
-  },
-  successTitle: {
-    position: 'absolute',
-    left: 22,
-    top: 362,
-    width: 358,
-    textAlign: 'center',
-    color: COLORS.white,
-    fontFamily: FONTS.montserratMedium,
-    fontSize: 32,
-    lineHeight: 39,
-  },
-  successMessage: {
-    position: 'absolute',
-    left: 50,
-    top: 415,
-    width: 302,
-    textAlign: 'center',
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  outlineButton: {
-    position: 'absolute',
-    left: 73,
-    width: 255,
-    height: 49,
-    borderRadius: 15,
-    borderWidth: 3,
-    borderColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  viewRequestButton: {
-    top: 527,
-  },
-  goHomeButton: {
-    top: 590,
-  },
-  outlineButtonText: {
-    color: COLORS.white,
-    fontFamily: FONTS.montserratMedium,
-    fontSize: 16,
-    lineHeight: 20,
-    textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-});

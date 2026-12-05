@@ -1,9 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { DesignCanvas } from '../components/DesignCanvas';
 import { GradientBackground } from '../components/GradientBackground';
 import { PrimaryButton } from '../components/PrimaryButton';
-import { COLORS, FONTS } from '../theme';
+import { onboardingScreenStyles as styles } from './styles';
 
 type Props = {
   progress?: number; // 0 - 1
@@ -13,11 +13,11 @@ type Props = {
 
 const TRACK_WIDTH = 312;
 
-/**
- * Primera pantalla de onboarding.
- * El progreso del diseño está en 78/312 (25%).
- */
-export const OnboardingScreen = ({ progress = 78 / TRACK_WIDTH, onNext, onSkip }: Props) => {
+export const OnboardingScreen = ({
+  progress = 78 / TRACK_WIDTH,
+  onNext,
+  onSkip,
+}: Props) => {
   const clamped = Math.max(0, Math.min(1, progress));
 
   return (
@@ -55,73 +55,3 @@ export const OnboardingScreen = ({ progress = 78 / TRACK_WIDTH, onNext, onSkip }
     </GradientBackground>
   );
 };
-
-const styles = StyleSheet.create({
-  progressTrack: {
-    position: 'absolute',
-    left: 45,
-    top: 59,
-    width: TRACK_WIDTH,
-    height: 13,
-    borderRadius: 15,
-    backgroundColor: COLORS.white,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: 13,
-    borderRadius: 15,
-    backgroundColor: COLORS.mint,
-  },
-  title: {
-    position: 'absolute',
-    left: 91,
-    top: 114,
-    width: 220,
-    color: COLORS.white,
-    fontFamily: FONTS.montserratBold,
-    fontSize: 32,
-    lineHeight: 39,
-    textAlign: 'center',
-  },
-  headline: {
-    position: 'absolute',
-    left: 53,
-    top: 186,
-    width: 295,
-    color: COLORS.mint,
-    fontFamily: FONTS.montserratMedium,
-    fontSize: 32,
-    lineHeight: 39,
-    textAlign: 'center',
-  },
-  description: {
-    position: 'absolute',
-    left: 38,
-    top: 512,
-    width: 325,
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 18,
-    lineHeight: 26,
-    textAlign: 'center',
-  },
-  nextButton: {
-    position: 'absolute',
-    left: 59,
-    top: 739,
-  },
-  skipButton: {
-    position: 'absolute',
-    left: 174,
-    top: 822,
-    width: 53,
-    height: 20,
-  },
-  skipText: {
-    color: COLORS.mint,
-    fontFamily: FONTS.montserratMedium,
-    fontSize: 16,
-    lineHeight: 20,
-    textAlign: 'center',
-  },
-});

@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { DesignCanvas } from '../components/DesignCanvas';
 import { GradientBackground } from '../components/GradientBackground';
 import { PrimaryButton } from '../components/PrimaryButton';
-import { COLORS, FONTS } from '../theme';
+import { welcomeScreenStyles as styles } from './styles';
 
 type Props = {
   onLogin?: () => void;
@@ -12,10 +12,6 @@ type Props = {
   onPrivacyPress?: () => void;
 };
 
-/**
- * Pantalla de bienvenida.
- * Coordenadas tomadas del export de Figma (lienzo 403 x 844).
- */
 export const WelcomeScreen = ({
   onLogin,
   onCreateAccount,
@@ -61,54 +57,3 @@ export const WelcomeScreen = ({
     </DesignCanvas>
   </GradientBackground>
 );
-
-const styles = StyleSheet.create({
-  title: {
-    position: 'absolute',
-    left: 56,
-    top: 437,
-    width: 291,
-    color: COLORS.white,
-    fontFamily: FONTS.montserratBold,
-    fontSize: 24,
-    lineHeight: 29,
-    textAlign: 'center',
-  },
-  subtitle: {
-    position: 'absolute',
-    left: 81,
-    top: 520,
-    width: 240,
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 12,
-    lineHeight: 16,
-    textAlign: 'center',
-  },
-  loginButton: {
-    position: 'absolute',
-    left: 60,
-    top: 596,
-  },
-  createAccountButton: {
-    position: 'absolute',
-    left: 63,
-    top: 686,
-  },
-  terms: {
-    position: 'absolute',
-    left: 80,
-    top: 775,
-    width: 243,
-  },
-  termsText: {
-    color: COLORS.white,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 13,
-    lineHeight: 18,
-    textAlign: 'center',
-  },
-  termsBold: {
-    fontFamily: FONTS.nunitoBold,
-  },
-});

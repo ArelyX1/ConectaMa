@@ -1,7 +1,8 @@
 import React from 'react';
-import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { StyleProp, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { COLORS, GRADIENTS } from '../theme';
+import { GRADIENTS } from '../theme';
+import { sharedStyles } from './styles';
 
 type Props = {
   children?: React.ReactNode;
@@ -10,10 +11,6 @@ type Props = {
   colors?: readonly [string, string, ...string[]];
 };
 
-/**
- * Fondo degradado vertical.
- * Por defecto usa #43A79B → #8491DB.
- */
 export const GradientBackground = ({
   children,
   style,
@@ -23,14 +20,8 @@ export const GradientBackground = ({
     colors={colors}
     start={{ x: 0.5, y: 0 }}
     end={{ x: 0.5, y: 1 }}
-    style={[styles.fill, style]}
+    style={[sharedStyles.fill, style]}
   >
     {children}
   </LinearGradient>
 );
-
-const styles = StyleSheet.create({
-  fill: {
-    flex: 1,
-  },
-});

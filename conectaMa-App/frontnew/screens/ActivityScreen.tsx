@@ -1,18 +1,21 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import {
   ActiveRequestCard,
   FinishedRequestCard,
 } from '../components/ActivityCards';
+import { SkeletonCard, StaggeredItem } from '../components/Animations';
 import { BottomNavigation } from '../components/BottomNavigation';
 import type { MainTab } from '../components/BottomNavigation';
 import { DesignCanvas } from '../components/DesignCanvas';
 import { TopBar } from '../components/TopBar';
-import { COLORS, FONTS, MAIN_DESIGN } from '../theme';
+import { MAIN_DESIGN } from '../theme';
+import { activityScreenStyles as styles } from './styles';
 
 type ActivityTab = 'all' | 'active' | 'finished';
 
 type Props = {
+  isLoading?: boolean;
   onTabChange?: (tab: MainTab) => void;
   onMenuPress?: () => void;
   onNotificationsPress?: () => void;
@@ -29,11 +32,8 @@ const TABS: { key: ActivityTab; label: string; left: number; width: number }[] =
   { key: 'finished', label: 'Finalizadas (0)', left: 232, width: 106 },
 ];
 
-/**
- * Actividad / Mis Solicitudes.
- * Lienzo del diseño: 402 x 874.
- */
 export const ActivityScreen = ({
+  isLoading,
   onTabChange,
   onMenuPress,
   onNotificationsPress,
@@ -44,6 +44,14 @@ export const ActivityScreen = ({
   onReportProblem,
 }: Props) => {
   const [activeTab, setActiveTab] = useState<ActivityTab>('all');
+  const [simLoading, setSimLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSimLoading(false), 900);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const showSkeleton = isLoading ?? simLoading;
 
   return (
     <View style={styles.screen}>
@@ -80,37 +88,54 @@ export const ActivityScreen = ({
           );
         })}
 
-        {activeTab === 'all' && (
+        {showSkeleton ? (
           <>
-            <ActiveRequestCard
-              top={239}
-              onOpenRequest={onOpenRequest}
-              onViewRequests={onViewRequests}
-            />
-            <FinishedRequestCard
-              top={466}
-              onOpenDetails={onOpenDetails}
-              onRateService={onRateService}
-              onReportProblem={onReportProblem}
-            />
+            <SkeletonCard top={239} height={213} />
+            <SkeletonCard top={466} height={250} />
           </>
-        )}
+        ) : (
+          <>
+            {activeTab === 'all' && (
+              <>
+                <StaggeredItem index={0}>
+                  <ActiveRequestCard
+                    top={239}
+                    onOpenRequest={onOpenRequest}
+                    onViewRequests={onViewRequests}
+                  />
+                </StaggeredItem>
+                <StaggeredItem index={1}>
+                  <FinishedRequestCard
+                    top={466}
+                    onOpenDetails={onOpenDetails}
+                    onRateService={onRateService}
+                    onReportProblem={onReportProblem}
+                  />
+                </StaggeredItem>
+              </>
+            )}
 
-        {activeTab === 'active' && (
-          <ActiveRequestCard
-            top={239}
-            onOpenRequest={onOpenRequest}
-            onViewRequests={onViewRequests}
-          />
-        )}
+            {activeTab === 'active' && (
+              <StaggeredItem index={0}>
+                <ActiveRequestCard
+                  top={239}
+                  onOpenRequest={onOpenRequest}
+                  onViewRequests={onViewRequests}
+                />
+              </StaggeredItem>
+            )}
 
-        {activeTab === 'finished' && (
-          <FinishedRequestCard
-            top={239}
-            onOpenDetails={onOpenDetails}
-            onRateService={onRateService}
-            onReportProblem={onReportProblem}
-          />
+            {activeTab === 'finished' && (
+              <StaggeredItem index={0}>
+                <FinishedRequestCard
+                  top={239}
+                  onOpenDetails={onOpenDetails}
+                  onRateService={onRateService}
+                  onReportProblem={onReportProblem}
+                />
+              </StaggeredItem>
+            )}
+          </>
         )}
 
         <BottomNavigation activeTab="activity" onChange={onTabChange} />
@@ -118,42 +143,3 @@ export const ActivityScreen = ({
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: COLORS.white,
-  },
-  title: {
-    position: 'absolute',
-    left: 22,
-    top: 126,
-    color: COLORS.teal,
-    fontFamily: FONTS.montserratBold,
-    fontSize: 26,
-    lineHeight: 32,
-  },
-  tab: {
-    position: 'absolute',
-    top: 177,
-    height: 33,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: COLORS.teal,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabActive: {
-    backgroundColor: COLORS.softTeal,
-  },
-  tabText: {
-    color: COLORS.teal,
-    fontFamily: FONTS.nunitoBold,
-    fontSize: 12,
-    lineHeight: 15,
-  },
-  tabTextActive: {
-    color: COLORS.white,
-  },
-});

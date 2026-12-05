@@ -18,6 +18,7 @@ export const COLORS = {
   surface: '#F6F6F6',
   ink: '#000000',
   cardShadow: 'rgba(43, 127, 144, 0.7)',
+  navHighlight: 'rgba(255, 255, 255, 0.32)',
   chatPurple: '#7C87E7',
   chatPurpleDeep: '#5500FF',
   chatPurpleHeader: '#7650CE',

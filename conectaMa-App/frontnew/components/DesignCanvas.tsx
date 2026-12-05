@@ -1,6 +1,7 @@
 import React from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { DESIGN } from '../theme';
+import { designCanvasStyles, sharedStyles } from './styles';
 
 type Props = {
   children: React.ReactNode;
@@ -10,23 +11,19 @@ type Props = {
   height?: number;
 };
 
-/**
- * Mantiene las coordenadas exactas del export de Figma y escala
- * el lienzo completo para que quepa en cualquier pantalla.
- */
 export const DesignCanvas = ({
   children,
   width: designWidth = DESIGN.width,
   height: designHeight = DESIGN.height,
 }: Props) => {
   const { width, height } = useWindowDimensions();
-  const scale = Math.min(width / designWidth, height / designHeight);
+  const scale = Math.min(width / designWidth, height / designHeight) || 1;
 
   return (
-    <View style={styles.fill} pointerEvents="box-none">
+    <View style={sharedStyles.fill} pointerEvents="box-none">
       <View
         style={[
-          styles.canvas,
+          designCanvasStyles.canvas,
           {
             left: (width - designWidth) / 2,
             top: (height - designHeight) / 2,
@@ -41,12 +38,3 @@ export const DesignCanvas = ({
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  fill: {
-    flex: 1,
-  },
-  canvas: {
-    position: 'absolute',
-  },
-});

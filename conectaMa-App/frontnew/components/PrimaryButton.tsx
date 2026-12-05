@@ -2,50 +2,57 @@ import React from 'react';
 import {
   Pressable,
   StyleProp,
-  StyleSheet,
   Text,
   TextStyle,
+  View,
   ViewStyle,
 } from 'react-native';
-import { COLORS, FONTS } from '../theme';
+import { componentStyles } from './styles';
 
 type Props = {
   label: string;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   labelStyle?: StyleProp<TextStyle>;
+  /** Icono opcional que recibe el estado presionado para cambiar de color. */
+  icon?: (pressed: boolean) => React.ReactNode;
 };
 
-/**
- * Botón blanco de 283 x 56 del diseño.
- */
-export const PrimaryButton = ({ label, onPress, style, labelStyle }: Props) => (
+export const PrimaryButton = ({
+  label,
+  onPress,
+  style,
+  labelStyle,
+  icon,
+}: Props) => (
   <Pressable
     accessibilityRole="button"
     accessibilityLabel={label}
     onPress={onPress}
-    style={({ pressed }) => [styles.button, style, pressed && styles.pressed]}
+    style={({ pressed }) => [
+      componentStyles.button,
+      style,
+      pressed && componentStyles.pressed,
+    ]}
   >
-    <Text style={[styles.label, labelStyle]}>{label}</Text>
+    {({ pressed }) => (
+      <View
+        style={[
+          componentStyles.content,
+          icon ? componentStyles.contentWithIcon : null,
+        ]}
+      >
+        {icon?.(pressed)}
+        <Text
+          style={[
+            componentStyles.label,
+            labelStyle,
+            pressed && componentStyles.labelPressed,
+          ]}
+        >
+          {label}
+        </Text>
+      </View>
+    )}
   </Pressable>
 );
-
-const styles = StyleSheet.create({
-  button: {
-    width: 283,
-    height: 56,
-    borderRadius: 12,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: {
-    color: COLORS.teal,
-    fontFamily: FONTS.montserratSemiBold,
-    fontSize: 24,
-    textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.88,
-  },
-});

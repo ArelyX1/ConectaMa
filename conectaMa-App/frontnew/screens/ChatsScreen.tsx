@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { StaggeredItem } from '../components/Animations';
 import { BottomNavigation } from '../components/BottomNavigation';
 import type { MainTab } from '../components/BottomNavigation';
 import { ChatRow } from '../components/ChatRow';
@@ -9,7 +10,8 @@ import type {
 } from '../components/ChatRow';
 import { DesignCanvas } from '../components/DesignCanvas';
 import { TopBar } from '../components/TopBar';
-import { COLORS, FONTS, MAIN_DESIGN } from '../theme';
+import { MAIN_DESIGN } from '../theme';
+import { chatsScreenStyles as styles } from './styles';
 
 type Props = {
   onTabChange?: (tab: MainTab) => void;
@@ -97,10 +99,6 @@ const APPLICATION_CHATS: ChatConversation[] = [
   },
 ];
 
-/**
- * Lista de chats con las pestañas “Mis solicitudes” y “Mis postulaciones”.
- * Lienzo del diseño: 402 x 874.
- */
 export const ChatsScreen = ({
   onTabChange,
   onMenuPress,
@@ -195,13 +193,14 @@ export const ChatsScreen = ({
         </Pressable>
 
         {chats.map((chat, index) => (
-          <ChatRow
-            key={chat.id}
-            chat={chat}
-            variant={variant}
-            top={262 + index * 77}
-            onPress={() => onOpenChat?.(chat, variant)}
-          />
+          <StaggeredItem key={`${variant}-${chat.id}`} index={index}>
+            <ChatRow
+              chat={chat}
+              variant={variant}
+              top={262 + index * 77}
+              onPress={() => onOpenChat?.(chat, variant)}
+            />
+          </StaggeredItem>
         ))}
 
         <BottomNavigation activeTab="chats" onChange={onTabChange} />
@@ -209,106 +208,3 @@ export const ChatsScreen = ({
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: COLORS.white,
-  },
-  title: {
-    position: 'absolute',
-    left: 22,
-    top: 131,
-    fontFamily: FONTS.montserratBold,
-    fontSize: 26,
-    lineHeight: 32,
-  },
-  titleRequest: {
-    color: COLORS.teal,
-  },
-  titleApplication: {
-    color: COLORS.chatPurple,
-  },
-  note: {
-    position: 'absolute',
-    left: 22,
-    top: 166,
-    width: 289,
-    color: COLORS.deepTeal,
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 10,
-    lineHeight: 13,
-  },
-  tab: {
-    position: 'absolute',
-    top: 191,
-    width: 145,
-    height: 43,
-    borderRadius: 20,
-    borderWidth: 2,
-  },
-  tabLeft: {
-    left: 52,
-  },
-  tabRight: {
-    left: 205,
-  },
-  requestTabActive: {
-    backgroundColor: COLORS.teal,
-    borderColor: COLORS.deepTeal,
-  },
-  requestTabIdle: {
-    backgroundColor: COLORS.chatTealSoft,
-    borderColor: COLORS.deepTeal,
-  },
-  applicationTabActive: {
-    backgroundColor: COLORS.chatPurple,
-    borderColor: COLORS.chatPurpleDeep,
-  },
-  applicationTabIdle: {
-    backgroundColor: COLORS.chatPurpleSoft,
-    borderColor: COLORS.chatPurpleDeep,
-  },
-  tabTitleRequest: {
-    position: 'absolute',
-    left: 20,
-    top: 8,
-    width: 105,
-    textAlign: 'center',
-    fontFamily: FONTS.montserratSemiBold,
-    fontSize: 13,
-    lineHeight: 16,
-  },
-  tabTitleApplication: {
-    position: 'absolute',
-    left: 7,
-    top: 8,
-    width: 131,
-    textAlign: 'center',
-    fontFamily: FONTS.montserratSemiBold,
-    fontSize: 13,
-    lineHeight: 16,
-  },
-  tabCaption: {
-    position: 'absolute',
-    left: 29,
-    top: 26,
-    width: 87,
-    textAlign: 'center',
-    fontFamily: FONTS.nunitoRegular,
-    fontSize: 8,
-    lineHeight: 11,
-  },
-  tabTextActive: {
-    color: COLORS.white,
-  },
-  tabTextRequest: {
-    color: COLORS.teal,
-  },
-  tabTextApplication: {
-    color: COLORS.chatPurpleDeep,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-});
