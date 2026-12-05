@@ -113,6 +113,8 @@ export const ChatsScreen = ({
     <View style={styles.screen}>
       <DesignCanvas width={MAIN_DESIGN.width} height={MAIN_DESIGN.height}>
         <TopBar
+          activeTab="chats"
+          onTabChange={onTabChange}
           onMenuPress={onMenuPress}
           onNotificationsPress={onNotificationsPress}
         />

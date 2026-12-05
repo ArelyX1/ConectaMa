@@ -256,6 +256,18 @@ export const loginScreenStyles = StyleSheet.create({
   socialRight: {
     left: 263,
   },
+  back: {
+    position: 'absolute',
+    left: 10,
+    top: 24,
+    width: 54,
+    height: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.8,
+  },
 });
 
 export const matchChatOnboardingStyles = StyleSheet.create({

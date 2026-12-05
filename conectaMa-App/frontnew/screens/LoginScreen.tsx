@@ -10,6 +10,7 @@ import { loginScreenStyles as styles } from './styles';
 
 type Props = {
   onLogin?: (email: string, password: string) => void;
+  onBack?: () => void;
   onForgotPassword?: () => void;
   onSocialPress?: (provider: 'google' | 'apple' | 'facebook') => void;
 };
@@ -18,6 +19,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const LoginScreen = ({
   onLogin,
+  onBack,
   onForgotPassword,
   onSocialPress,
 }: Props) => {
@@ -57,6 +59,18 @@ export const LoginScreen = ({
   return (
     <GradientBackground>
       <DesignCanvas>
+        {onBack && (
+          <Pressable
+            onPress={onBack}
+            style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Volver a inicio"
+            hitSlop={8}
+          >
+            <Ionicons name="arrow-back" size={32} color={COLORS.white} />
+          </Pressable>
+        )}
+
         <Text style={styles.title}>Iniciar Sesión</Text>
 
         <AnimatedInput

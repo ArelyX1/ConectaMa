@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Alert, Image, Pressable, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -11,6 +11,7 @@ import { BottomNavigation } from '../components/BottomNavigation';
 import type { MainTab } from '../components/BottomNavigation';
 import { DesignCanvas } from '../components/DesignCanvas';
 import { TopBar } from '../components/TopBar';
+import { actionSheetStyles } from '../components/styles';
 import { COLORS, MAIN_DESIGN } from '../theme';
 import { discoverScreenStyles as styles, screenStyles } from './styles';
 
@@ -23,6 +24,8 @@ type Props = {
   onViewMore?: () => void;
   onMoreOptions?: () => void;
 };
+
+type SheetMode = 'filter' | 'details' | 'offer' | null;
 
 const FILTER_CATEGORIES = [
   'Todos los servicios',
@@ -42,8 +45,12 @@ export const DiscoverScreen = ({
   onMoreOptions,
 }: Props) => {
   const [simLoading, setSimLoading] = useState(true);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetMode, setSheetMode] = useState<SheetMode>(null);
   const [selectedFilter, setSelectedFilter] = useState('Todos los servicios');
+  const [proposedPrice, setProposedPrice] = useState('30.00');
+  const [offerMessage, setOfferMessage] = useState(
+    '¡Hola! Tengo experiencia cuidando niños y disponibilidad hoy.'
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => setSimLoading(false), 900);
@@ -51,6 +58,15 @@ export const DiscoverScreen = ({
   }, []);
 
   const showSkeleton = isLoading ?? simLoading;
+
+  const sendOffer = () => {
+    setSheetMode(null);
+    Alert.alert(
+      'Postulación enviada',
+      `Enviaste tu propuesta por S/ ${proposedPrice || '30.00'} a Maria Quispe.`
+    );
+    onInterested?.();
+  };
 
   return (
     <View style={styles.screen}>
@@ -62,6 +78,8 @@ export const DiscoverScreen = ({
         />
 
         <TopBar
+          activeTab="discover"
+          onTabChange={onTabChange}
           onMenuPress={onMenuPress}
           onNotificationsPress={onNotificationsPress}
         />
@@ -84,7 +102,7 @@ export const DiscoverScreen = ({
 
             <Pressable
               onPress={() => {
-                setSheetOpen(true);
+                setSheetMode('filter');
                 onMoreOptions?.();
               }}
               style={styles.dotsButton}
@@ -97,8 +115,12 @@ export const DiscoverScreen = ({
               <View style={styles.dot} />
             </Pressable>
 
-            
-            <Ionicons color={COLORS.white} name="heart" size={34} style={styles.heart}/>
+            <Ionicons
+              name="heart"
+              size={34}
+              color={COLORS.white}
+              style={styles.heart}
+            />
 
             <Text style={styles.name}>Maria Quispe</Text>
             <Text style={styles.date}>00/00/2027</Text>
@@ -110,7 +132,10 @@ export const DiscoverScreen = ({
             </Text>
 
             <Pressable
-              onPress={onViewMore}
+              onPress={() => {
+                setSheetMode('details');
+                onViewMore?.();
+              }}
               style={styles.moreButton}
               accessibilityRole="button"
               accessibilityLabel="Ver más"
@@ -119,7 +144,7 @@ export const DiscoverScreen = ({
             </Pressable>
 
             <Pressable
-              onPress={onInterested}
+              onPress={() => setSheetMode('offer')}
               style={({ pressed }) => [
                 styles.interestedButton,
                 pressed && styles.pressed,
@@ -139,28 +164,96 @@ export const DiscoverScreen = ({
       </DesignCanvas>
 
       <SpringBottomSheet
-        visible={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        visible={sheetMode !== null}
+        onClose={() => setSheetMode(null)}
       >
-        <Text style={screenStyles.sheetTitle}>Filtrar por Servicio</Text>
-        <Text style={screenStyles.sheetSubtitle}>
-          Desliza hacia abajo para cerrar
-        </Text>
-
-        {FILTER_CATEGORIES.map((category) => (
-          <Pressable
-            key={category}
-            onPress={() => {
-              setSelectedFilter(category);
-              setSheetOpen(false);
-            }}
-            style={screenStyles.sheetOption}
-          >
-            <Text style={screenStyles.sheetOptionText}>
-              {selectedFilter === category ? `✓ ${category}` : category}
+        {sheetMode === 'filter' && (
+          <>
+            <Text style={screenStyles.sheetTitle}>Filtrar por Servicio</Text>
+            <Text style={screenStyles.sheetSubtitle}>
+              Desliza hacia abajo para cerrar
             </Text>
-          </Pressable>
-        ))}
+            {FILTER_CATEGORIES.map((category) => (
+              <Pressable
+                key={category}
+                onPress={() => {
+                  setSelectedFilter(category);
+                  setSheetMode(null);
+                }}
+                style={screenStyles.sheetOption}
+              >
+                <Text style={screenStyles.sheetOptionText}>
+                  {selectedFilter === category ? `✓ ${category}` : category}
+                </Text>
+              </Pressable>
+            ))}
+          </>
+        )}
+
+        {sheetMode === 'details' && (
+          <>
+            <Text style={actionSheetStyles.title}>Detalle de la Solicitud</Text>
+            <View style={actionSheetStyles.infoRow}>
+              <Text style={actionSheetStyles.infoKey}>Solicitante</Text>
+              <Text style={actionSheetStyles.infoVal}>Maria Quispe (4.9 ★)</Text>
+            </View>
+            <View style={actionSheetStyles.infoRow}>
+              <Text style={actionSheetStyles.infoKey}>Servicio</Text>
+              <Text style={actionSheetStyles.infoVal}>Cuidado de los niños</Text>
+            </View>
+            <View style={actionSheetStyles.infoRow}>
+              <Text style={actionSheetStyles.infoKey}>Presupuesto</Text>
+              <Text style={actionSheetStyles.infoVal}>S/ 30.00</Text>
+            </View>
+            <View style={actionSheetStyles.infoRow}>
+              <Text style={actionSheetStyles.infoKey}>Zona</Text>
+              <Text style={actionSheetStyles.infoVal}>Cerro Colorado, Arequipa</Text>
+            </View>
+            <Text style={actionSheetStyles.subtitle}>
+              Necesito servicios de niñería para mis niños de 9 años durante la
+              tarde. Se compartirá dirección exacta al aceptar.
+            </Text>
+            <Pressable
+              onPress={() => setSheetMode('offer')}
+              style={actionSheetStyles.primaryBtn}
+            >
+              <Text style={actionSheetStyles.primaryBtnText}>
+                Postular ahora
+              </Text>
+            </Pressable>
+          </>
+        )}
+
+        {sheetMode === 'offer' && (
+          <>
+            <Text style={actionSheetStyles.title}>Enviar Postulación</Text>
+            <Text style={actionSheetStyles.subtitle}>
+              Propón tu tarifa y un mensaje breve para Maria Quispe.
+            </Text>
+            <Text style={actionSheetStyles.label}>Tarifa propuesta (S/)</Text>
+            <TextInput
+              value={proposedPrice}
+              onChangeText={setProposedPrice}
+              keyboardType="decimal-pad"
+              style={actionSheetStyles.input}
+            />
+            <Text style={actionSheetStyles.label}>Mensaje</Text>
+            <TextInput
+              value={offerMessage}
+              onChangeText={setOfferMessage}
+              multiline
+              style={actionSheetStyles.textArea}
+            />
+            <Pressable
+              onPress={sendOffer}
+              style={actionSheetStyles.primaryBtn}
+            >
+              <Text style={actionSheetStyles.primaryBtnText}>
+                Confirmar y Enviar
+              </Text>
+            </Pressable>
+          </>
+        )}
       </SpringBottomSheet>
     </View>
   );

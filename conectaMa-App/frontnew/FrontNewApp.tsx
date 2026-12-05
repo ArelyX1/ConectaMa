@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SlideScreen } from './components/Animations';
 import { GradientBackground } from './components/GradientBackground';
@@ -13,6 +13,7 @@ import { MatchChatOnboardingScreen } from './screens/MatchChatOnboardingScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { RegisterScreen } from './screens/RegisterScreen';
 import { MainTabsPreview } from './MainTabsPreview';
+import { MAIN_DESIGN } from './theme';
 
 type Step =
   | 'welcome'
@@ -34,11 +35,20 @@ export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
   const [step, setStep] = useState<Step>(initialStep);
   const [justRegistered, setJustRegistered] = useState(false);
 
+  const wrapForWeb = (node: React.ReactNode) => {
+    if (Platform.OS !== 'web') return node;
+    return (
+      <View style={styles.webViewport}>
+        <View style={styles.webPhoneFrame}>{node}</View>
+      </View>
+    );
+  };
+
   if (!fontsLoaded) {
-    return <GradientBackground />;
+    return wrapForWeb(<GradientBackground />);
   }
 
-  return (
+  return wrapForWeb(
     <GestureHandlerRootView style={styles.fill}>
       {step === 'welcome' && (
         <WelcomeScreen
@@ -62,6 +72,7 @@ export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
       {step === 'login' && (
         <SlideScreen onSwipeBack={() => setStep('welcome')}>
           <LoginScreen
+            onBack={() => setStep('welcome')}
             onLogin={() => setStep('main')}
             onForgotPassword={() =>
               Alert.alert(
@@ -129,6 +140,22 @@ export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
 const styles = StyleSheet.create({
   fill: {
     flex: 1,
+  },
+  webViewport: {
+    flex: 1,
+    backgroundColor: '#111827',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+  },
+  webPhoneFrame: {
+    width: MAIN_DESIGN.width,
+    height: MAIN_DESIGN.height,
+    maxHeight: '100%',
+    borderRadius: 34,
+    overflow: 'hidden',
+    borderWidth: 5,
+    borderColor: '#1F2937',
   },
 });
 
