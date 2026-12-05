@@ -7,11 +7,14 @@ export { RequestsOnboardingScreen } from './screens/RequestsOnboardingScreen';
 export { DiscoverOnboardingScreen } from './screens/DiscoverOnboardingScreen';
 export { MatchChatOnboardingScreen } from './screens/MatchChatOnboardingScreen';
 export { WelcomeScreen } from './screens/WelcomeScreen';
+export { RegisterScreen } from './screens/RegisterScreen';
 export { HomeScreen } from './screens/HomeScreen';
 export { ActivityScreen } from './screens/ActivityScreen';
 export { DiscoverScreen } from './screens/DiscoverScreen';
 export { ProfileScreen } from './screens/ProfileScreen';
-export { ChatsPlaceholderScreen } from './screens/ChatsPlaceholderScreen';
+export { RequestFormScreen } from './screens/RequestFormScreen';
+export { ChatsScreen } from './screens/ChatsScreen';
+export { ChatDetailScreen } from './screens/ChatDetailScreen';
 export { MainTabsPreview } from './MainTabsPreview';
 export { DesignCanvas } from './components/DesignCanvas';
 export { GradientBackground } from './components/GradientBackground';
@@ -23,6 +26,11 @@ export {
   ActiveRequestCard,
   FinishedRequestCard,
 } from './components/ActivityCards';
+export { ChatRow } from './components/ChatRow';
+export type {
+  ChatConversation,
+  ChatVariant,
+} from './components/ChatRow';
 export {
   COLORS,
   DESIGN,

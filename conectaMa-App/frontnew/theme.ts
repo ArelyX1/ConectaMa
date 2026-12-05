@@ -18,7 +18,17 @@ export const COLORS = {
   surface: '#F6F6F6',
   ink: '#000000',
   cardShadow: 'rgba(43, 127, 144, 0.7)',
-  navHighlight: 'rgba(255, 255, 255, 0.49)',
+  chatPurple: '#7C87E7',
+  chatPurpleDeep: '#5500FF',
+  chatPurpleHeader: '#7650CE',
+  chatPurpleSoft: '#E9EDFF',
+  chatTealSoft: '#EEFFFE',
+  chatBubbleTeal: '#CDE8E4',
+  chatQuoteBg: 'rgba(205, 232, 228, 0.6)',
+  chatExpiry: '#E23E3E',
+  chatMeta: 'rgba(67, 167, 155, 0.6)',
+  chatPlaceholderTeal: '#A2D5CF',
+  chatPlaceholderPurple: '#D9BFFF',
 } as const;
 
 export const DESIGN = {
@@ -49,6 +59,8 @@ export const FONTS = {
   montserratSemiBold: 'Montserrat_600SemiBold',
   montserratBold: 'Montserrat_700Bold',
   nunitoLight: 'Nunito_300Light',
+  nunitoExtraLight: 'Nunito_200ExtraLight',
   nunitoRegular: 'Nunito_400Regular',
+  nunitoMedium: 'Nunito_500Medium',
   nunitoBold: 'Nunito_700Bold',
 } as const;

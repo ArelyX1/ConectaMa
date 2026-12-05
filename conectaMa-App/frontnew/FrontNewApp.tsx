@@ -9,11 +9,13 @@ import { RequestsOnboardingScreen } from './screens/RequestsOnboardingScreen';
 import { DiscoverOnboardingScreen } from './screens/DiscoverOnboardingScreen';
 import { MatchChatOnboardingScreen } from './screens/MatchChatOnboardingScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
+import { RegisterScreen } from './screens/RegisterScreen';
 import { MainTabsPreview } from './MainTabsPreview';
 
 type Step =
   | 'welcome'
   | 'login'
+  | 'register'
   | 'onboarding'
   | 'activity'
   | 'requests'
@@ -46,7 +48,7 @@ export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
       {step === 'welcome' && (
         <WelcomeScreen
           onLogin={() => setStep('login')}
-          onCreateAccount={() => setStep('onboarding')}
+          onCreateAccount={() => setStep('register')}
           onTermsPress={() =>
             Alert.alert(
               'Términos y Condiciones',
@@ -77,10 +79,17 @@ export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
         />
       )}
 
+      {step === 'register' && (
+        <RegisterScreen
+          onClose={() => setStep('welcome')}
+          onFinish={() => setStep('onboarding')}
+        />
+      )}
+
       {step === 'onboarding' && (
         <OnboardingScreen
           onNext={() => setStep('activity')}
-          onSkip={() => setStep('login')}
+          onSkip={() => setStep('main')}
         />
       )}
 
@@ -97,7 +106,7 @@ export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
       )}
 
       {step === 'match' && (
-        <MatchChatOnboardingScreen onNext={() => setStep('login')} />
+        <MatchChatOnboardingScreen onNext={() => setStep('main')} />
       )}
 
       {step === 'main' && <MainTabsPreview />}

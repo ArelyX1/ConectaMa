@@ -7,8 +7,10 @@ import {
   Montserrat_700Bold,
 } from '@expo-google-fonts/montserrat';
 import {
+  Nunito_200ExtraLight,
   Nunito_300Light,
   Nunito_400Regular,
+  Nunito_500Medium,
   Nunito_700Bold,
 } from '@expo-google-fonts/nunito';
 
@@ -23,7 +25,9 @@ export const useFrontNewFonts = () =>
     Montserrat_500Medium,
     Montserrat_600SemiBold,
     Montserrat_700Bold,
+    Nunito_200ExtraLight,
     Nunito_300Light,
     Nunito_400Regular,
+    Nunito_500Medium,
     Nunito_700Bold,
   });
