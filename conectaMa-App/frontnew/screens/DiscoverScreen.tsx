@@ -1,8 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, Text, TextInput, View } from 'react-native';
+import {
+  Alert,
+  Image,
+  Linking,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
+  PulseView,
   SkeletonCard,
   SpringBottomSheet,
   StaggeredItem,
@@ -25,7 +34,14 @@ type Props = {
   onMoreOptions?: () => void;
 };
 
-type SheetMode = 'filter' | 'details' | 'offer' | null;
+type SheetMode = 'filter' | 'details' | 'offer' | 'comments' | null;
+
+type CommentItem = {
+  id: string;
+  author: string;
+  text: string;
+  time: string;
+};
 
 const FILTER_CATEGORIES = [
   'Todos los servicios',
@@ -47,6 +63,18 @@ export const DiscoverScreen = ({
   const [simLoading, setSimLoading] = useState(true);
   const [sheetMode, setSheetMode] = useState<SheetMode>(null);
   const [selectedFilter, setSelectedFilter] = useState('Todos los servicios');
+  const [liked, setLiked] = useState(false);
+  const [likesCount, setLikesCount] = useState(14);
+  const [likePulse, setLikePulse] = useState(0);
+  const [comments, setComments] = useState<CommentItem[]>([
+    {
+      id: '1',
+      author: 'Elena Torres',
+      text: '¿El cuidado incluye apoyo con sus tareas?',
+      time: 'Hace 12 min',
+    },
+  ]);
+  const [newComment, setNewComment] = useState('');
   const [proposedPrice, setProposedPrice] = useState('30.00');
   const [offerMessage, setOfferMessage] = useState(
     '¡Hola! Tengo experiencia cuidando niños y disponibilidad hoy.'
@@ -58,6 +86,33 @@ export const DiscoverScreen = ({
   }, []);
 
   const showSkeleton = isLoading ?? simLoading;
+
+  const toggleLike = () => {
+    setLiked((prev) => {
+      const next = !prev;
+      setLikesCount((c) => (next ? c + 1 : c - 1));
+      return next;
+    });
+    setLikePulse((p) => p + 1);
+  };
+
+  const addComment = () => {
+    const clean = newComment.trim();
+    if (!clean) return;
+    setComments((prev) => [
+      ...prev,
+      { id: String(Date.now()), author: 'Tú', text: clean, time: 'Ahora' },
+    ]);
+    setNewComment('');
+  };
+
+  const openGoogleMaps = () => {
+    Linking.openURL(
+      'https://www.google.com/maps/search/?api=1&query=-16.3775,-71.5596'
+    ).catch(() =>
+      Alert.alert('Google Maps', 'No se pudo abrir Google Maps.')
+    );
+  };
 
   const sendOffer = () => {
     setSheetMode(null);
@@ -93,7 +148,7 @@ export const DiscoverScreen = ({
         ) : (
           <StaggeredItem index={0}>
             <Image
-              source={require('../../src/assets/Madre.png')}
+              source={require('../src/assets/Madre.png')}
               style={styles.photoPlaceholder}
               resizeMode="contain"
             />
@@ -115,12 +170,37 @@ export const DiscoverScreen = ({
               <View style={styles.dot} />
             </Pressable>
 
-            <Ionicons
-              name="heart"
-              size={34}
-              color={COLORS.white}
+            <Pressable
+              onPress={() => setSheetMode('comments')}
+              style={styles.commentButton}
+              accessibilityRole="button"
+              accessibilityLabel="Comentarios"
+              hitSlop={8}
+            >
+              <Ionicons
+                name="chatbubble-outline"
+                size={28}
+                color={COLORS.white}
+              />
+            </Pressable>
+            <Text style={styles.commentCount}>{comments.length}</Text>
+
+            <Pressable
+              onPress={toggleLike}
               style={styles.heart}
-            />
+              accessibilityRole="button"
+              accessibilityLabel="Me gusta"
+              hitSlop={8}
+            >
+              <PulseView trigger={likePulse}>
+                <Ionicons
+                  name={liked ? 'heart' : 'heart-outline'}
+                  size={34}
+                  color={liked ? '#FF6B8B' : COLORS.white}
+                />
+              </PulseView>
+            </Pressable>
+            <Text style={styles.likeCount}>{likesCount}</Text>
 
             <Text style={styles.name}>Maria Quispe</Text>
             <Text style={styles.date}>00/00/2027</Text>
@@ -141,6 +221,16 @@ export const DiscoverScreen = ({
               accessibilityLabel="Ver más"
             >
               <Text style={styles.moreText}>Ver más...</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={openGoogleMaps}
+              style={styles.mapButton}
+              accessibilityRole="button"
+              accessibilityLabel="Ver en Google Maps"
+            >
+              <Ionicons name="location" size={14} color={COLORS.mint} />
+              <Text style={styles.mapText}>Cerro Colorado • Maps</Text>
             </Pressable>
 
             <Pressable
@@ -214,6 +304,14 @@ export const DiscoverScreen = ({
               tarde. Se compartirá dirección exacta al aceptar.
             </Text>
             <Pressable
+              onPress={openGoogleMaps}
+              style={actionSheetStyles.optionBtn}
+            >
+              <Text style={actionSheetStyles.optionText}>
+                Abrir ubicación en Google Maps
+              </Text>
+            </Pressable>
+            <Pressable
               onPress={() => setSheetMode('offer')}
               style={actionSheetStyles.primaryBtn}
             >
@@ -221,6 +319,34 @@ export const DiscoverScreen = ({
                 Postular ahora
               </Text>
             </Pressable>
+          </>
+        )}
+
+        {sheetMode === 'comments' && (
+          <>
+            <Text style={actionSheetStyles.title}>
+              Comentarios ({comments.length})
+            </Text>
+            {comments.map((item) => (
+              <View key={item.id} style={styles.commentCard}>
+                <Text style={styles.commentAuthor}>
+                  {item.author} • {item.time}
+                </Text>
+                <Text style={styles.commentBody}>{item.text}</Text>
+              </View>
+            ))}
+            <View style={styles.commentInputRow}>
+              <TextInput
+                value={newComment}
+                onChangeText={setNewComment}
+                placeholder="Escribe un comentario..."
+                maxLength={500}
+                style={styles.commentInput}
+              />
+              <Pressable onPress={addComment} style={styles.commentSendBtn}>
+                <Ionicons name="send" size={18} color={COLORS.white} />
+              </Pressable>
+            </View>
           </>
         )}
 

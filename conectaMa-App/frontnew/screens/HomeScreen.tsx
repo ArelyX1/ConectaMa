@@ -91,7 +91,7 @@ export const HomeScreen = ({
 
         <View style={styles.logo}>
           <Image
-            source={require('../../src/assets/logoSimboloBlanco.png')}
+            source={require('../src/assets/logoSimboloBlanco.png')}
             style={{ width: 42, height: 61 }}
             resizeMode="contain"
           />
@@ -115,7 +115,7 @@ export const HomeScreen = ({
         <HomeActionCard
           title="Mami Match"
           description="Solicita lo que necesitas y encuentra una colaboradora."
-          icon={require('../../src/assets/ManoCorazonBlanco.png')}
+          icon={require('../src/assets/ManoCorazonBlanco.png')}
           accentStyle={styles.matchAccent}
           descriptionWidth={160}
           onPress={onMamiMatchPress}
@@ -125,7 +125,7 @@ export const HomeScreen = ({
         <HomeActionCard
           title="Alerta Mami"
           description="¿Es urgente? Solicita ayuda para hoy."
-          icon={require('../../src/assets/corazonBlanco.png')}
+          icon={require('../src/assets/corazonBlanco.png')}
           accentStyle={styles.alertAccent}
           descriptionWidth={117}
           onPress={onAlertPress}

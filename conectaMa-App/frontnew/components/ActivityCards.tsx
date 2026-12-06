@@ -38,7 +38,7 @@ export const ActiveRequestCard = ({
     </View>
 
     <Image
-      source={require('../../src/assets/profile-icon.png')}
+      source={require('../src/assets/profile-icon.png')}
       style={styles.activeAvatar}
       resizeMode="contain"
     />

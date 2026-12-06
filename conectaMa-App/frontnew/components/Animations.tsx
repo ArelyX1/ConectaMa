@@ -90,7 +90,10 @@ export const SlideScreen = ({
           runOnJS(onSwipeBack)();
         });
       } else {
-        translateX.value = withSpring(0, { damping: 18, stiffness: 180 });
+        translateX.value = withTiming(0, {
+          duration: 180,
+          easing: Easing.out(Easing.cubic),
+        });
       }
     });
 
@@ -286,12 +289,15 @@ export const SpringBottomSheet = ({
   useEffect(() => {
     if (visible) {
       translateY.value = 420;
-      translateY.value = withSpring(0, { damping: 16, stiffness: 150 });
+      translateY.value = withTiming(0, {
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
+      });
     }
   }, [visible, translateY]);
 
   const closeSheet = () => {
-    translateY.value = withTiming(420, { duration: 200 }, () => {
+    translateY.value = withTiming(420, { duration: 180 }, () => {
       runOnJS(onClose)();
     });
   };
@@ -309,7 +315,10 @@ export const SpringBottomSheet = ({
           runOnJS(onClose)();
         });
       } else {
-        translateY.value = withSpring(0, { damping: 16, stiffness: 150 });
+        translateY.value = withTiming(0, {
+          duration: 180,
+          easing: Easing.out(Easing.cubic),
+        });
       }
     });
 
@@ -355,8 +364,8 @@ export const PulseView = ({
   useEffect(() => {
     if (trigger) {
       scale.value = withSequence(
-        withTiming(1.2, { duration: 140 }),
-        withSpring(1, { damping: 10, stiffness: 200 })
+        withTiming(1.12, { duration: 120, easing: Easing.out(Easing.quad) }),
+        withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) })
       );
     }
   }, [trigger, scale]);

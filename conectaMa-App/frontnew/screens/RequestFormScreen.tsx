@@ -3,18 +3,37 @@ import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { FloatingIcon, PulseView } from '../components/Animations';
+import {
+  FloatingIcon,
+  PulseView,
+  SpringBottomSheet,
+} from '../components/Animations';
 import { DesignCanvas } from '../components/DesignCanvas';
+import { actionSheetStyles } from '../components/styles';
 import { COLORS, MAIN_DESIGN } from '../theme';
 import { requestFormScreenStyles as styles } from './styles';
 
+export type CreatedRequestPayload = {
+  serviceTitle: string;
+  description: string;
+  amount: string;
+  date: string;
+  time: string;
+  address: string;
+  isUrgent: boolean;
+  attachmentsCount: number;
+};
+
 type Props = {
+  isUrgent?: boolean;
   onClose?: () => void;
+  onPublish?: (payload: CreatedRequestPayload) => void;
   onViewRequest?: () => void;
   onGoHome?: () => void;
 };
 
 type Step = 1 | 2 | 3 | 4 | 5;
+type PickerSheet = 'date' | 'time' | 'attach' | null;
 
 type Service = {
   key: string;
@@ -77,17 +96,26 @@ const SERVICES: Service[] = [
   },
 ];
 
+const DATE_OPTIONS = ['Hoy', 'Mañana', 'Este fin de semana', 'Próximo lunes'];
+const TIME_OPTIONS = ['09:00 a.m.', '11:30 a.m.', '03:00 p.m.', '06:00 p.m.'];
+
 export const RequestFormScreen = ({
+  isUrgent = false,
   onClose,
+  onPublish,
   onViewRequest,
   onGoHome,
 }: Props) => {
   const [step, setStep] = useState<Step>(1);
+  const [selectedService, setSelectedService] = useState('Cuidado de los niños');
+  const [customService, setCustomService] = useState('');
   const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
-  const [date, setDate] = useState<string | null>(null);
+  const [attachments, setAttachments] = useState<string[]>([]);
+  const [amount, setAmount] = useState('30.00');
+  const [date, setDate] = useState<string | null>(isUrgent ? 'Hoy' : null);
   const [time, setTime] = useState<string | null>(null);
   const [address, setAddress] = useState('');
+  const [pickerSheet, setPickerSheet] = useState<PickerSheet>(null);
 
   const goBack = () => {
     if (step === 1) {
@@ -97,22 +125,36 @@ export const RequestFormScreen = ({
     setStep((current) => (current - 1) as Step);
   };
 
-  const pickDate = () =>
-    Alert.alert('Seleccionar fecha', 'Vista previa del selector de fecha', [
-      { text: 'Hoy', onPress: () => setDate('Hoy') },
-      { text: 'Mañana', onPress: () => setDate('Mañana') },
-      { text: 'Cancelar', style: 'cancel' },
-    ]);
+  const selectServiceCard = (title: string) => {
+    setSelectedService(title);
+    setStep(2);
+  };
 
-  const pickTime = () =>
-    Alert.alert('Seleccionar hora', 'Vista previa del selector de hora', [
-      { text: '9:00 a.m.', onPress: () => setTime('9:00 a.m.') },
-      { text: '3:00 p.m.', onPress: () => setTime('3:00 p.m.') },
-      { text: 'Cancelar', style: 'cancel' },
-    ]);
+  const confirmCustomService = () => {
+    const clean = customService.trim();
+    if (!clean) {
+      Alert.alert('Servicio requerido', 'Escribe el tipo de ayuda que necesitas.');
+      return;
+    }
+    setSelectedService(clean);
+    setStep(2);
+  };
 
-  const attachPreview = (label: string) =>
-    Alert.alert('Vista previa', `Aquí adjuntarías ${label}.`);
+  const handlePublish = () => {
+    const cleanAddress = address.trim() || 'Cerro Colorado, Arequipa';
+    onPublish?.({
+      serviceTitle: selectedService,
+      description:
+        description.trim() || `Solicitud de ${selectedService.toLowerCase()}.`,
+      amount: (parseFloat(amount) || 30).toFixed(2),
+      date: date ?? 'Hoy',
+      time: time ?? '03:00 p.m.',
+      address: cleanAddress,
+      isUrgent,
+      attachmentsCount: attachments.length,
+    });
+    setStep(5);
+  };
 
   return (
     <View style={styles.screen}>
@@ -143,6 +185,13 @@ export const RequestFormScreen = ({
           </Pressable>
         )}
 
+        {isUrgent && step < 5 && (
+          <View style={styles.urgentPill}>
+            <Ionicons name="flash" size={13} color={COLORS.deepTeal} />
+            <Text style={styles.urgentText}>ALERTA MAMI • HOY</Text>
+          </View>
+        )}
+
         <View style={styles.progressTrack} />
         <View
           style={[styles.progressFill, { width: PROGRESS_WIDTH[step - 1] }]}
@@ -150,7 +199,9 @@ export const RequestFormScreen = ({
 
         {step === 1 && (
           <>
-            <Text style={styles.heading}>Cuéntanos qué necesitas ♡</Text>
+            <Text style={styles.heading}>
+              {isUrgent ? 'Ayuda urgente para hoy ♡' : 'Cuéntanos qué necesitas ♡'}
+            </Text>
             <Text style={styles.subheading}>
               Completa los detalles para encontrar a tu Mami Match.
             </Text>
@@ -160,7 +211,7 @@ export const RequestFormScreen = ({
             {SERVICES.map((service) => (
               <Pressable
                 key={service.key}
-                onPress={() => setStep(2)}
+                onPress={() => selectServiceCard(service.title)}
                 style={({ pressed }) => [
                   styles.serviceCard,
                   { left: service.left, top: service.top },
@@ -197,13 +248,13 @@ export const RequestFormScreen = ({
             <View style={styles.otherField}>
               <Text style={styles.otherLabel}>Otros:</Text>
               <TextInput
-                value={description}
-                onChangeText={setDescription}
+                value={customService}
+                onChangeText={setCustomService}
                 placeholder="Escribe aquí..."
                 placeholderTextColor="rgba(255, 255, 255, 0.85)"
                 style={styles.otherInput}
                 returnKeyType="next"
-                onSubmitEditing={() => setStep(2)}
+                onSubmitEditing={confirmCustomService}
               />
             </View>
           </>
@@ -211,6 +262,12 @@ export const RequestFormScreen = ({
 
         {step === 2 && (
           <>
+            <View style={styles.selectedBadge}>
+              <Text style={styles.selectedBadgeText}>
+                Servicio: {selectedService}
+              </Text>
+            </View>
+
             <Text style={styles.sectionTitleLeft}>Descripción</Text>
             <Text style={styles.counter}>{description.length}/300</Text>
 
@@ -227,8 +284,14 @@ export const RequestFormScreen = ({
               />
             </View>
 
+            {attachments.length > 0 && (
+              <Text style={styles.attachCounter}>
+                {attachments.length} archivo(s) adjunto(s)
+              </Text>
+            )}
+
             <Pressable
-              onPress={() => attachPreview('una imagen')}
+              onPress={() => setPickerSheet('attach')}
               style={({ pressed }) => [
                 styles.attachImage,
                 pressed && styles.pressed,
@@ -241,7 +304,7 @@ export const RequestFormScreen = ({
             </Pressable>
 
             <Pressable
-              onPress={() => attachPreview('un documento')}
+              onPress={() => setPickerSheet('attach')}
               style={({ pressed }) => [
                 styles.attachDocument,
                 pressed && styles.pressed,
@@ -258,7 +321,7 @@ export const RequestFormScreen = ({
             </Pressable>
 
             <Pressable
-              onPress={() => attachPreview('una foto')}
+              onPress={() => setPickerSheet('attach')}
               style={({ pressed }) => [
                 styles.attachCamera,
                 pressed && styles.pressed,
@@ -271,7 +334,7 @@ export const RequestFormScreen = ({
             </Pressable>
 
             <Pressable
-              onPress={() => attachPreview('un audio')}
+              onPress={() => setPickerSheet('attach')}
               style={({ pressed }) => [
                 styles.attachAudio,
                 pressed && styles.pressed,
@@ -321,7 +384,7 @@ export const RequestFormScreen = ({
             <Text style={styles.scheduleTitle}>Fecha y Horario</Text>
 
             <Pressable
-              onPress={pickDate}
+              onPress={() => setPickerSheet('date')}
               style={({ pressed }) => [
                 styles.dateIcon,
                 pressed && styles.pressed,
@@ -337,7 +400,7 @@ export const RequestFormScreen = ({
             </Pressable>
 
             <Pressable
-              onPress={pickTime}
+              onPress={() => setPickerSheet('time')}
               style={({ pressed }) => [
                 styles.timeIcon,
                 pressed && styles.pressed,
@@ -348,13 +411,19 @@ export const RequestFormScreen = ({
               <Ionicons name="time-outline" size={38} color={COLORS.white} />
             </Pressable>
 
-            <Pressable onPress={pickDate} style={styles.dateLabelButton}>
+            <Pressable
+              onPress={() => setPickerSheet('date')}
+              style={styles.dateLabelButton}
+            >
               <Text style={styles.dateLabel}>
                 {date ?? 'Seleccionar Fecha'}
               </Text>
             </Pressable>
 
-            <Pressable onPress={pickTime} style={styles.timeLabelButton}>
+            <Pressable
+              onPress={() => setPickerSheet('time')}
+              style={styles.timeLabelButton}
+            >
               <Text style={styles.timeLabel}>{time ?? 'Seleccionar Hora'}</Text>
             </Pressable>
 
@@ -390,7 +459,7 @@ export const RequestFormScreen = ({
               <TextInput
                 value={address}
                 onChangeText={setAddress}
-                placeholder="Escribe tu dirección"
+                placeholder="Escribe tu dirección o distrito"
                 placeholderTextColor="rgba(255, 255, 255, 0.85)"
                 style={styles.addressInput}
               />
@@ -405,13 +474,11 @@ export const RequestFormScreen = ({
                 color={COLORS.white}
                 style={styles.mapPin}
               />
+              <Text style={styles.mapDistrictText}>
+                {address.trim() || 'Cerro Colorado, Arequipa'}
+              </Text>
               <Pressable
-                onPress={() =>
-                  Alert.alert(
-                    'Vista previa',
-                    'Aquí centrarías el mapa en tu ubicación actual.'
-                  )
-                }
+                onPress={() => setAddress('Cerro Colorado, Arequipa')}
                 style={({ pressed }) => [
                   styles.locateButton,
                   pressed && styles.pressed,
@@ -430,7 +497,7 @@ export const RequestFormScreen = ({
             </Text>
 
             <Pressable
-              onPress={() => setStep(5)}
+              onPress={handlePublish}
               style={({ pressed }) => [
                 styles.primaryButton,
                 styles.publishButton,
@@ -458,8 +525,9 @@ export const RequestFormScreen = ({
 
             <Text style={styles.successTitle}>¡Solicitud Publicada!</Text>
             <Text style={styles.successMessage}>
-              Tu solicitud ya está disponible para que otras mamitas puedan
-              verla y mostrar interés.
+              Tu solicitud de {selectedService} por S/{' '}
+              {(parseFloat(amount) || 30).toFixed(2)} ya está visible para
+              colaboradoras cercanas.
             </Text>
 
             <Pressable
@@ -490,6 +558,71 @@ export const RequestFormScreen = ({
           </>
         )}
       </DesignCanvas>
+
+      <SpringBottomSheet
+        visible={pickerSheet !== null}
+        onClose={() => setPickerSheet(null)}
+      >
+        {pickerSheet === 'date' && (
+          <>
+            <Text style={actionSheetStyles.title}>Seleccionar Fecha</Text>
+            {DATE_OPTIONS.map((item) => (
+              <Pressable
+                key={item}
+                onPress={() => {
+                  setDate(item);
+                  setPickerSheet(null);
+                }}
+                style={actionSheetStyles.optionBtn}
+              >
+                <Text style={actionSheetStyles.optionText}>
+                  {date === item ? `✓ ${item}` : item}
+                </Text>
+              </Pressable>
+            ))}
+          </>
+        )}
+
+        {pickerSheet === 'time' && (
+          <>
+            <Text style={actionSheetStyles.title}>Seleccionar Horario</Text>
+            {TIME_OPTIONS.map((item) => (
+              <Pressable
+                key={item}
+                onPress={() => {
+                  setTime(item);
+                  setPickerSheet(null);
+                }}
+                style={actionSheetStyles.optionBtn}
+              >
+                <Text style={actionSheetStyles.optionText}>
+                  {time === item ? `✓ ${item}` : item}
+                </Text>
+              </Pressable>
+            ))}
+          </>
+        )}
+
+        {pickerSheet === 'attach' && (
+          <>
+            <Text style={actionSheetStyles.title}>Adjuntar Referencia</Text>
+            {['Imagen de referencia', 'Nota de voz', 'Documento'].map(
+              (item) => (
+                <Pressable
+                  key={item}
+                  onPress={() => {
+                    setAttachments((prev) => [...prev, item]);
+                    setPickerSheet(null);
+                  }}
+                  style={actionSheetStyles.optionBtn}
+                >
+                  <Text style={actionSheetStyles.optionText}>+ {item}</Text>
+                </Pressable>
+              )
+            )}
+          </>
+        )}
+      </SpringBottomSheet>
     </View>
   );
 };

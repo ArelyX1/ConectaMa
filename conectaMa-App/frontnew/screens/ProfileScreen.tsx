@@ -11,9 +11,23 @@ import { actionSheetStyles } from '../components/styles';
 import { COLORS, MAIN_DESIGN } from '../theme';
 import { profileScreenStyles as styles } from './styles';
 
-type ProfileModal = 'avatar' | 'edit' | 'personal' | 'privacy' | null;
+type ProfileModal =
+  | 'avatar'
+  | 'edit'
+  | 'personal'
+  | 'privacy'
+  | 'reviews'
+  | null;
 
 type Props = {
+  initialName?: string;
+  initialNickname?: string;
+  onSaveProfile?: (data: {
+    fullName: string;
+    nickname: string;
+    bio: string;
+  }) => void;
+  onLogout?: () => void;
   onTabChange?: (tab: MainTab) => void;
   onMenuPress?: () => void;
   onNotificationsPress?: () => void;
@@ -24,7 +38,17 @@ type Props = {
   onPrivacyPress?: () => void;
 };
 
+const SPECIALTIES = [
+  'Cuidado de los niños',
+  'Limpieza del hogar',
+  'Ayuda en la cocina',
+];
+
 export const ProfileScreen = ({
+  initialName = 'Camila Vargas',
+  initialNickname = '@camila_vargas',
+  onSaveProfile,
+  onLogout,
   onTabChange,
   onMenuPress,
   onNotificationsPress,
@@ -35,11 +59,30 @@ export const ProfileScreen = ({
   onPrivacyPress,
 }: Props) => {
   const [modal, setModal] = useState<ProfileModal>(null);
-  const [fullName, setFullName] = useState('Nombre y Apellido');
-  const [nickname, setNickname] = useState('@Nickname');
+  const [fullName, setFullName] = useState(initialName);
+  const [nickname, setNickname] = useState(initialNickname);
   const [bio, setBio] = useState(
     'Soy una mamá responsable y organizada. Me gusta colaborar y compartir experiencias con otras mamitas.'
   );
+  const [activeSpecialties, setActiveSpecialties] = useState<string[]>([
+    'Cuidado de los niños',
+    'Ayuda en la cocina',
+  ]);
+
+  const toggleSpecialty = (item: string) => {
+    setActiveSpecialties((prev) =>
+      prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item]
+    );
+  };
+
+  const handleSave = () => {
+    setModal(null);
+    onSaveProfile?.({
+      fullName: fullName.trim() || initialName,
+      nickname: nickname.trim() || initialNickname,
+      bio: bio.trim(),
+    });
+  };
 
   return (
     <View style={styles.screen}>
@@ -61,7 +104,7 @@ export const ProfileScreen = ({
 
         <View style={styles.avatar}>
           <Image
-            source={require('../../src/assets/Madre.png')}
+            source={require('../src/assets/Madre.png')}
             style={styles.avatarImage}
             resizeMode="contain"
           />
@@ -91,6 +134,12 @@ export const ProfileScreen = ({
         />
         <Text style={styles.verifiedText}>Identidad Verificada</Text>
 
+        <View style={styles.roleBadge}>
+          <Text style={styles.roleBadgeText}>
+            Solicitante y Colaboradora
+          </Text>
+        </View>
+
         <Pressable
           onPress={() => {
             setModal('edit');
@@ -103,10 +152,25 @@ export const ProfileScreen = ({
           <Text style={styles.editText}>Editar</Text>
         </Pressable>
 
-        <Text style={styles.ratingValue}>4.8</Text>
-        <Text style={styles.servicesValue}>13</Text>
-        <Text style={styles.ratingLabel}>Calificación</Text>
-        <Text style={styles.servicesLabel}>Servicios</Text>
+        <Pressable
+          onPress={() => setModal('reviews')}
+          style={styles.statHitLeft}
+          accessibilityRole="button"
+          accessibilityLabel="Ver calificación y reseñas"
+        >
+          <Text style={styles.statVal}>4.8 ★</Text>
+          <Text style={styles.statLbl}>Calificación</Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => setModal('reviews')}
+          style={styles.statHitRight}
+          accessibilityRole="button"
+          accessibilityLabel="Ver historial de servicios"
+        >
+          <Text style={styles.statVal}>13</Text>
+          <Text style={styles.statLbl}>Servicios</Text>
+        </Pressable>
 
         <Text style={styles.sectionTitle}>Sobre mí</Text>
 
@@ -238,13 +302,63 @@ export const ProfileScreen = ({
               multiline
               style={actionSheetStyles.textArea}
             />
+            <Text style={actionSheetStyles.label}>
+              Servicios en los que colaboro
+            </Text>
+            <View style={styles.chipsWrap}>
+              {SPECIALTIES.map((item) => {
+                const selected = activeSpecialties.includes(item);
+                return (
+                  <Pressable
+                    key={item}
+                    onPress={() => toggleSpecialty(item)}
+                    style={[styles.chip, selected && styles.chipActive]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        selected && styles.chipTextActive,
+                      ]}
+                    >
+                      {selected ? `✓ ${item}` : item}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             <Pressable
-              onPress={() => setModal(null)}
+              onPress={handleSave}
               style={actionSheetStyles.primaryBtn}
             >
               <Text style={actionSheetStyles.primaryBtnText}>
                 Guardar Cambios
               </Text>
+            </Pressable>
+          </>
+        )}
+
+        {modal === 'reviews' && (
+          <>
+            <Text style={actionSheetStyles.title}>
+              Reseñas Recibidas (4.8 ★)
+            </Text>
+            <View style={styles.reviewCard}>
+              <Text style={styles.reviewAuthor}>Maria Quispe • 5.0 ★</Text>
+              <Text style={styles.reviewBody}>
+                “Muy puntual y cariñosa con mis hijos. Totalmente recomendada.”
+              </Text>
+            </View>
+            <View style={styles.reviewCard}>
+              <Text style={styles.reviewAuthor}>Elena Torres • 4.7 ★</Text>
+              <Text style={styles.reviewBody}>
+                “Excelente comunicación y muy responsable con los horarios.”
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => setModal(null)}
+              style={actionSheetStyles.primaryBtn}
+            >
+              <Text style={actionSheetStyles.primaryBtnText}>Cerrar</Text>
             </Pressable>
           </>
         )}
@@ -258,11 +372,13 @@ export const ProfileScreen = ({
             </View>
             <View style={actionSheetStyles.infoRow}>
               <Text style={actionSheetStyles.infoKey}>Correo</Text>
-              <Text style={actionSheetStyles.infoVal}>usuario@conectama.pe</Text>
+              <Text style={actionSheetStyles.infoVal}>camila@conectama.pe</Text>
             </View>
             <View style={actionSheetStyles.infoRow}>
-              <Text style={actionSheetStyles.infoKey}>Ubicación</Text>
-              <Text style={actionSheetStyles.infoVal}>Arequipa, Perú</Text>
+              <Text style={actionSheetStyles.infoKey}>Zona</Text>
+              <Text style={actionSheetStyles.infoVal}>
+                Cerro Colorado, Arequipa
+              </Text>
             </View>
             <Pressable
               onPress={() => setModal(null)}
@@ -298,6 +414,19 @@ export const ProfileScreen = ({
                 Actualizar contraseña
               </Text>
             </Pressable>
+            {onLogout && (
+              <Pressable
+                onPress={() => {
+                  setModal(null);
+                  onLogout();
+                }}
+                style={styles.logoutBtn}
+              >
+                <Text style={actionSheetStyles.primaryBtnText}>
+                  Cerrar Sesión
+                </Text>
+              </Pressable>
+            )}
           </>
         )}
       </SpringBottomSheet>
