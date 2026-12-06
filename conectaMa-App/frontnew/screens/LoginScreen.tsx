@@ -9,7 +9,7 @@ import { COLORS } from '../theme';
 import { loginScreenStyles as styles } from './styles';
 
 type Props = {
-  onLogin?: (email: string, password: string) => void;
+  onLogin?: (identifier: string, password: string) => Promise<void> | void;
   onBack?: () => void;
   onForgotPassword?: () => void;
   onSocialPress?: (provider: 'google' | 'apple' | 'facebook') => void;
@@ -28,21 +28,26 @@ export const LoginScreen = ({
   const [error, setError] = useState<string | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const triggerError = (msg: string) => {
     setError(msg);
     setShakeKey((k) => k + 1);
   };
 
-  const handleSubmit = () => {
-    const cleanEmail = email.trim().toLowerCase();
+  const handleSubmit = async () => {
+    if (loading) return;
 
-    if (!cleanEmail) {
-      triggerError('Escribe tu correo electrónico.');
+    const identifier = email.trim();
+
+    if (!identifier) {
+      triggerError('Escribe tu correo o nombre de usuario.');
       return;
     }
 
-    if (!EMAIL_REGEX.test(cleanEmail)) {
+    // El backend acepta correo o nombre de usuario. Solo validamos formato
+    // cuando el valor parece un correo.
+    if (identifier.includes('@') && !EMAIL_REGEX.test(identifier.toLowerCase())) {
       triggerError('El correo no tiene un formato válido.');
       return;
     }
@@ -53,7 +58,18 @@ export const LoginScreen = ({
     }
 
     setError(null);
-    onLogin?.(cleanEmail, password);
+    setLoading(true);
+    try {
+      await onLogin?.(identifier, password);
+    } catch (loginError) {
+      triggerError(
+        loginError instanceof Error
+          ? loginError.message
+          : 'No se pudo iniciar sesión.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -74,21 +90,26 @@ export const LoginScreen = ({
         <Text style={styles.title}>Iniciar Sesión</Text>
 
         <AnimatedInput
-          label="Correo Electrónico"
+          label="Correo o usuario"
           value={email}
           onChangeText={(value) => {
             setEmail(value);
             if (error) setError(null);
           }}
           boxStyle={styles.emailBox}
-          hasError={Boolean(error && (!email.trim() || !EMAIL_REGEX.test(email.trim())))}
+          hasError={Boolean(
+            error &&
+              (!email.trim() ||
+                (email.includes('@') && !EMAIL_REGEX.test(email.trim())))
+          )}
           shakeKey={shakeKey}
+          editable={!loading}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
-          textContentType="emailAddress"
-          autoComplete="email"
-          accessibilityLabel="Correo Electrónico"
+          textContentType="username"
+          autoComplete="username"
+          accessibilityLabel="Correo o usuario"
         />
 
         <AnimatedInput
@@ -101,6 +122,7 @@ export const LoginScreen = ({
           boxStyle={styles.passwordBox}
           hasError={Boolean(error && !password)}
           shakeKey={shakeKey}
+          editable={!loading}
           secureTextEntry={!showPassword}
           autoCapitalize="none"
           autoCorrect={false}
@@ -131,8 +153,8 @@ export const LoginScreen = ({
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <PrimaryButton
-          label="Iniciar Sesión"
-          onPress={handleSubmit}
+          label={loading ? 'Ingresando...' : 'Iniciar Sesión'}
+          onPress={loading ? undefined : handleSubmit}
           style={styles.submitButton}
         />
 

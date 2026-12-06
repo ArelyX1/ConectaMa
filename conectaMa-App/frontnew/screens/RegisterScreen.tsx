@@ -13,13 +13,14 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { DesignCanvas } from '../components/DesignCanvas';
+import type { RegisterPayload } from '../api/auth';
 import { COLORS, MAIN_DESIGN } from '../theme';
 import { registerScreenStyles as styles } from './styles';
 
 type Props = {
   initialStep?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   onClose?: () => void;
-  onFinish?: () => void;
+  onFinish?: (payload: RegisterPayload) => Promise<void> | void;
 };
 
 type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -102,6 +103,7 @@ export const RegisterScreen = ({
   const [city, setCity] = useState<string | null>(null);
   const [address, setAddress] = useState('');
   const [documentType, setDocumentType] = useState<DocumentType>('DNI');
+  const [documentNumber, setDocumentNumber] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -109,6 +111,7 @@ export const RegisterScreen = ({
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [username, setUsername] = useState('');
   const [sheet, setSheet] = useState<SheetState>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const goBack = () => {
     if (step === 1) {
@@ -157,6 +160,58 @@ export const RegisterScreen = ({
       ],
     });
 
+  const goToStep2 = () => {
+    if (!nombres.trim() || !apellidos.trim()) {
+      Alert.alert('Faltan datos', 'Ingresa tus nombres y apellidos.');
+      return;
+    }
+    setStep(2);
+  };
+
+  const goToStep4 = () => {
+    const document = documentNumber.trim();
+    if (!document) {
+      Alert.alert('Documento', 'Ingresa tu número de documento.');
+      return;
+    }
+    if (documentType === 'DNI' && !/^\d{8}$/.test(document)) {
+      Alert.alert('DNI inválido', 'El DNI debe tener 8 dígitos.');
+      return;
+    }
+    setStep(4);
+  };
+
+  const buildPayload = (): RegisterPayload => {
+    const nameParts = nombres.trim().split(/\s+/).filter(Boolean);
+    const surnameParts = apellidos.trim().split(/\s+/).filter(Boolean);
+
+    const cname = nameParts[0] ?? '';
+    const cmiddlename = nameParts.slice(1).join(' ') || null;
+    const cpaternalsurname = surnameParts[0] ?? '';
+    const cmaternalsurname =
+      surnameParts.slice(1).join(' ') || surnameParts[0] || '';
+
+    return {
+      cname,
+      cmiddlename,
+      cmaternalsurname,
+      cpaternalsurname,
+      dbirthdate: null,
+      // El backend usa estos IDs de catálogo. El seed local crea:
+      // 1 = DNI, 2 = Pasaporte, 1 = LOCAL y 1 = Perú.
+      nididentificationtype: documentType === 'Pasaporte' ? 2 : 1,
+      cididentificationnumber: documentNumber.trim(),
+      nbirthplacegadm: 1,
+      nresidenceplacegadm: 1,
+      cusername: username.trim(),
+      cemail: email.trim().toLowerCase(),
+      password,
+      nidaccountprovider: 1,
+      cphotourl: null,
+      role_name: 'USER',
+    };
+  };
+
   const submitRegistration = () => {
     if (!email.trim() || !password || !confirmPassword) {
       Alert.alert('Faltan datos', 'Completa tu correo y tus contraseñas.');
@@ -176,12 +231,25 @@ export const RegisterScreen = ({
     setStep(7);
   };
 
-  const finishRegistration = () => {
+  const finishRegistration = async () => {
+    if (submitting) return;
+
     if (!username.trim()) {
       Alert.alert('Nombre de usuario', 'Elige cómo quieres que te llamemos.');
       return;
     }
-    onFinish?.();
+
+    setSubmitting(true);
+    try {
+      await onFinish?.(buildPayload());
+    } catch (error) {
+      Alert.alert(
+        'No se pudo crear la cuenta',
+        error instanceof Error ? error.message : 'Intenta nuevamente.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const renderHeader = () => (
@@ -243,7 +311,7 @@ export const RegisterScreen = ({
 
             <WhiteButton
               label="Siguiente"
-              onPress={() => setStep(2)}
+              onPress={goToStep2}
               style={styles.buttonAt59}
             />
           </>
@@ -382,9 +450,26 @@ export const RegisterScreen = ({
               </Text>
             </Pressable>
 
+            <View style={[styles.field, styles.documentNumberField]}>
+              <TextInput
+                value={documentNumber}
+                onChangeText={setDocumentNumber}
+                placeholder={
+                  documentType === 'DNI'
+                    ? 'Número de DNI'
+                    : 'Número de pasaporte'
+                }
+                placeholderTextColor={COLORS.white}
+                style={styles.fieldInput}
+                keyboardType={documentType === 'DNI' ? 'number-pad' : 'default'}
+                autoCapitalize="characters"
+                maxLength={20}
+              />
+            </View>
+
             <WhiteButton
               label="Siguiente"
-              onPress={() => setStep(4)}
+              onPress={goToStep4}
               style={styles.buttonAt48}
             />
           </>
@@ -675,12 +760,15 @@ export const RegisterScreen = ({
                 placeholderTextColor={COLORS.white}
                 style={styles.fieldInput}
                 autoCapitalize="none"
+                autoCorrect={false}
+                maxLength={20}
+                editable={!submitting}
               />
             </View>
 
             <WhiteButton
-              label="Continuar"
-              onPress={finishRegistration}
+              label={submitting ? 'Creando cuenta...' : 'Continuar'}
+              onPress={submitting ? undefined : finishRegistration}
               style={styles.continueButton}
             />
           </>

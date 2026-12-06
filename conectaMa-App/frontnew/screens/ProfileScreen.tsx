@@ -22,6 +22,8 @@ type ProfileModal =
 type Props = {
   initialName?: string;
   initialNickname?: string;
+  email?: string;
+  documentLabel?: string;
   onSaveProfile?: (data: {
     fullName: string;
     nickname: string;
@@ -47,6 +49,8 @@ const SPECIALTIES = [
 export const ProfileScreen = ({
   initialName = 'Camila Vargas',
   initialNickname = '@camila_vargas',
+  email,
+  documentLabel,
   onSaveProfile,
   onLogout,
   onTabChange,
@@ -368,11 +372,15 @@ export const ProfileScreen = ({
             <Text style={actionSheetStyles.title}>Datos Personales</Text>
             <View style={actionSheetStyles.infoRow}>
               <Text style={actionSheetStyles.infoKey}>Documento</Text>
-              <Text style={actionSheetStyles.infoVal}>DNI • 7234****</Text>
+              <Text style={actionSheetStyles.infoVal}>
+                {documentLabel ?? 'DNI • 7234****'}
+              </Text>
             </View>
             <View style={actionSheetStyles.infoRow}>
               <Text style={actionSheetStyles.infoKey}>Correo</Text>
-              <Text style={actionSheetStyles.infoVal}>camila@conectama.pe</Text>
+              <Text style={actionSheetStyles.infoVal}>
+                {email ?? 'camila@conectama.pe'}
+              </Text>
             </View>
             <View style={actionSheetStyles.infoRow}>
               <Text style={actionSheetStyles.infoKey}>Zona</Text>

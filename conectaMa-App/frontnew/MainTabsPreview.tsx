@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import type { SessionUser } from './api/auth';
 import { SlideScreen } from './components/Animations';
 import type { MainTab } from './components/BottomNavigation';
 import type {
@@ -20,13 +21,39 @@ type OpenChat = {
 
 type Props = {
   initialPulse?: boolean;
+  user?: SessionUser | null;
+  onLogout?: () => void;
 };
 
-export const MainTabsPreview = ({ initialPulse = false }: Props) => {
+export const MainTabsPreview = ({
+  initialPulse = false,
+  user = null,
+  onLogout,
+}: Props) => {
   const [tab, setTab] = useState<MainTab>('home');
   const [openChat, setOpenChat] = useState<OpenChat | null>(null);
   const [creatingRequest, setCreatingRequest] = useState(false);
   const [activityPulse, setActivityPulse] = useState(initialPulse ? 1 : 0);
+
+  const fullName =
+    [
+      user?.person?.cname,
+      user?.person?.cmiddlename,
+      user?.person?.cpaternalsurname,
+      user?.person?.cmaternalsurname,
+    ]
+      .filter(Boolean)
+      .join(' ') || 'Usuario';
+
+  const nickname = user?.cusername ? `@${user.cusername}` : '@usuario';
+  const documentNumber = user?.person?.cididentificationnumber ?? '';
+  const documentLabel = documentNumber
+    ? `${
+        user?.person?.nididentificationtype === 2 ? 'Pasaporte' : 'DNI'
+      } • ${documentNumber.slice(0, 4)}${'*'.repeat(
+        Math.max(0, documentNumber.length - 4)
+      )}`
+    : undefined;
 
   const handleTabChange = (next: MainTab) => {
     setOpenChat(null);
@@ -91,11 +118,21 @@ export const MainTabsPreview = ({ initialPulse = false }: Props) => {
   }
 
   if (tab === 'profile') {
-    return <ProfileScreen onTabChange={handleTabChange} />;
+    return (
+      <ProfileScreen
+        initialName={fullName}
+        initialNickname={nickname}
+        email={user?.cemail}
+        documentLabel={documentLabel}
+        onLogout={onLogout}
+        onTabChange={handleTabChange}
+      />
+    );
   }
 
   return (
     <HomeScreen
+      userName={user?.person?.cname ?? 'Usuario'}
       onTabChange={handleTabChange}
       onMamiMatchPress={() => setTab('discover')}
       onAlertPress={() => setCreatingRequest(true)}

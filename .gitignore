@@ -1,0 +1,56 @@
+# ============================================================================
+# Secretos y credenciales - NUNCA subir al repositorio
+# ============================================================================
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Firebase / Google
+*firebase-adminsdk*.json
+google-services.json
+GoogleService-Info.plist
+
+# Claves y certificados
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+
+# Kubernetes: los secretos reales se aplican aparte, no se versionan.
+# Usa k8s/**/secret.example.yaml como plantilla.
+k8s/**/secret.yaml
+
+# ============================================================================
+# Node / Expo
+# ============================================================================
+node_modules/
+.expo/
+dist/
+web-build/
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.tsbuildinfo
+
+# ============================================================================
+# Python
+# ============================================================================
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# ============================================================================
+# Sistema / logs
+# ============================================================================
+*.log
+.DS_Store
+Thumbs.db

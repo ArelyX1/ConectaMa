@@ -1,6 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import type { RegisterPayload, Session } from './api/auth';
+import { authApi } from './api/auth';
+import {
+  clearStoredSession,
+  loadStoredSession,
+  saveStoredSession,
+} from './auth/session';
 import { SlideScreen } from './components/Animations';
 import { GradientBackground } from './components/GradientBackground';
 import { useFrontNewFonts } from './useFrontNewFonts';
@@ -34,6 +41,64 @@ export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
   const [fontsLoaded] = useFrontNewFonts();
   const [step, setStep] = useState<Step>(initialStep);
   const [justRegistered, setJustRegistered] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
+  const [booting, setBooting] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+
+    loadStoredSession()
+      .then((stored) => {
+        if (!mounted) return;
+        if (stored) {
+          setSession(stored);
+          setStep('main');
+        }
+      })
+      .finally(() => {
+        if (mounted) setBooting(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleLogin = async (identifier: string, password: string) => {
+    const nextSession = await authApi.login({ identifier, password });
+    await saveStoredSession(nextSession);
+    setSession(nextSession);
+    setJustRegistered(false);
+    setStep('main');
+  };
+
+  const handleRegister = async (payload: RegisterPayload) => {
+    const nextSession = await authApi.register(payload);
+    await saveStoredSession(nextSession);
+    setSession(nextSession);
+    setJustRegistered(true);
+    setStep('onboarding');
+  };
+
+  const handleLogout = async () => {
+    const currentSession = session;
+
+    setSession(null);
+    setJustRegistered(false);
+    setStep('welcome');
+    await clearStoredSession();
+
+    if (currentSession) {
+      try {
+        await authApi.logout(
+          currentSession.access_token,
+          currentSession.refresh_token
+        );
+      } catch {
+        // El logout local ya se hizo; si el token expiró no bloqueamos la salida.
+      }
+    }
+  };
 
   const wrapForWeb = (node: React.ReactNode) => {
     if (Platform.OS !== 'web') return node;
@@ -44,7 +109,7 @@ export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
     );
   };
 
-  if (!fontsLoaded) {
+  if (!fontsLoaded || booting) {
     return wrapForWeb(<GradientBackground />);
   }
 
@@ -73,7 +138,7 @@ export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
         <SlideScreen onSwipeBack={() => setStep('welcome')}>
           <LoginScreen
             onBack={() => setStep('welcome')}
-            onLogin={() => setStep('main')}
+            onLogin={handleLogin}
             onForgotPassword={() =>
               Alert.alert(
                 'Vista previa',
@@ -91,10 +156,7 @@ export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
         <SlideScreen onSwipeBack={() => setStep('welcome')}>
           <RegisterScreen
             onClose={() => setStep('welcome')}
-            onFinish={() => {
-              setJustRegistered(true);
-              setStep('onboarding');
-            }}
+            onFinish={handleRegister}
           />
         </SlideScreen>
       )}
@@ -132,7 +194,13 @@ export const FrontNewApp = ({ initialStep = 'welcome' }: Props) => {
         </SlideScreen>
       )}
 
-      {step === 'main' && <MainTabsPreview initialPulse={justRegistered} />}
+      {step === 'main' && (
+        <MainTabsPreview
+          initialPulse={justRegistered}
+          user={session?.user ?? null}
+          onLogout={handleLogout}
+        />
+      )}
     </GestureHandlerRootView>
   );
 };

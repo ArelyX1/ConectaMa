@@ -2,8 +2,6 @@
 
 Diccionario de datos de la base de datos relacional **`conectama`** disponible en esta PC, extraído directamente con `psql` el **2026-12-04**.
 
-> Documento complementario: [`DATABASE-legacy.md`](./DATABASE-legacy.md) describe la etapa Firebase (Firestore / Realtime Database). Este archivo documenta el esquema PostgreSQL actual.
-
 ## 1. Ficha técnica
 
 | Dato | Valor |
@@ -566,6 +564,5 @@ UNION ALL SELECT 'S04REQUEST', count(*) FROM "S04REQUEST";
 - Esquema inspeccionado directamente en la base local `conectama` con PostgreSQL 17.10.
 - Fecha de extracción: **2026-12-04**.
 - Script base del repositorio: `k8s/00-DB/init.sql`.
-- Documento legacy de Firebase: `doc/DATABASE-legacy.md`.
 
 Si se modifican tablas, columnas, restricciones o triggers, actualizar este documento junto con el cambio.

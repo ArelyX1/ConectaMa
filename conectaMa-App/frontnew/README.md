@@ -102,6 +102,67 @@ ni de React Navigation:
 <OnboardingScreen progress={0.25} onNext={next} onSkip={skip} />
 ```
 
+## Conexión con el backend
+
+`frontnew` ya consume la API real de `Backend/App`:
+
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/logout`
+
+La URL base se calcula en `api/client.ts`:
+
+1. Si existe `EXPO_PUBLIC_API_URL`, se usa esa URL (se le agrega `/api/v1` si falta).
+2. En Expo Go o emulador usa la IP del Metro bundler (`hostUri`) con el puerto `8000`.
+3. En web usa `http://localhost:8000/api/v1`.
+4. En el emulador de Android usa `http://10.0.2.2:8000/api/v1`.
+
+Para forzar una URL (por ejemplo, si el celular no detecta la IP de la PC), crea
+`conectaMa-App/.env`:
+
+```env
+EXPO_PUBLIC_API_URL=http://192.168.1.10:8000/api/v1
+```
+
+La sesión se guarda con `AsyncStorage`, así que al volver a abrir la app se
+entra directo a las pantallas principales. El cierre de sesión está en
+**Perfil → Privacidad y Seguridad → Cerrar Sesión**.
+
+### Usuario de prueba
+
+Con el usuario creado en PostgreSQL local:
+
+```text
+usuario:    admin
+correo:     arelyx1@conectama.pe
+contraseña: (definida localmente, no se versiona)
+```
+
+> La contraseña de prueba no debe publicarse. Cámbiala antes de subir el
+> repositorio o de desplegar a producción.
+
+### Registro desde la app
+
+El flujo de registro ya envía los datos a la API. Para que funcione, la base
+debe tener los catálogos de `k8s/00-DB/seed-frontnew.sql`:
+
+- `nididentificationtype = 1` → DNI
+- `nididentificationtype = 2` → Pasaporte
+- `nidaccountprovider = 1` → LOCAL
+- `nbirthplacegadm` / `nresidenceplacegadm = 1` → Perú
+
+El `docker-compose.yaml` ya monta ese seed como `03-seed-frontnew.sql`. En un
+volumen que ya existía, los catálogos no se vuelven a ejecutar; hay que
+cargarlos manualmente o recrear el volumen.
+
+### Requisitos de red
+
+- El backend debe estar escuchando en `0.0.0.0:8000` (el compose lo publica).
+- El celular y la PC deben estar en la misma red.
+- Si Windows bloquea el puerto, hay que permitir `8000` en el firewall.
+- En Android, una build que no sea Expo Go puede requerir permitir tráfico HTTP
+  en claro para desarrollo.
+
 ## Notas
 
 - El onboarding usa un lienzo fijo de **403 x 844**; las pantallas
@@ -112,8 +173,8 @@ ni de React Navigation:
 - Los textos se corrigieron en ortografía: `Siguente` → **Siguiente**,
   además de tildes en “Términos”, “Política”, “Contraseña”, etc.
 - Los tres círculos sociales usan iconos de Ionicons como placeholder.
-- Login valida correo y contraseña **antes** de llamar a Firebase y muestra
-  el error en pantalla.
+- Login valida correo/usuario y contraseña **antes** de llamar al backend y
+  muestra el error de la API en pantalla.
 - Chats tiene dos variantes visuales: **solicitud** (teal) y **postulación**
   (violeta). Ambas comparten la misma conversación de ejemplo.
 - El registro tiene 7 pasos: nombres y apellidos, ubicación, tipo de documento

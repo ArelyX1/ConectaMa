@@ -1,0 +1,15 @@
+# Dependencias y artefactos de Expo / React Native
+node_modules/
+.expo/
+dist/
+web-build/
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.tsbuildinfo
+
+# Variables de entorno locales (el ejemplo sí se versiona)
+.env
+.env.*
+!.env.example

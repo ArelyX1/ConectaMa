@@ -1512,6 +1512,11 @@ export const registerScreenStyles = StyleSheet.create({
   documentOptionActive: {
     backgroundColor: COLORS.white,
   },
+  documentNumberField: {
+    left: 59,
+    top: 540,
+    width: 283,
+  },
   documentOptionText: {
     color: COLORS.white,
     fontFamily: FONTS.nunitoBold,
